@@ -1,37 +1,36 @@
 # StockPilot — Inventory & Sales Management System
 
-## Project Overview
-StockPilot is a browser-based web application designed to manage product inventory, stock levels, and sales workflows efficiently. It prevents overselling through real-time stock validation, enforces role-based access control, and provides actionable dashboard summaries.
+## Backend API Base URL
+http://localhost/stockpilot-inventory-sales-main/backend/api
 
-## Problem Statement
-Manual or disconnected inventory tracking often causes stock mismatches, accidental overselling, lack of role accountability, and delayed visibility into low-stock items and daily sales performance.
+## Local Setup (XAMPP)
+1. Put this project folder inside `C:\xampp\htdocs\stockpilot-inventory-sales-main`.
+2. Start **Apache** and **MySQL** from XAMPP Control Panel.
+3. Open `http://localhost/phpmyadmin`, import `database/schema.sql`, and then import `database/seed.sql` for sample data.
+4. Check `backend/config/db.php` to make sure MySQL username is `root` and password matches your local setup.
 
-## Group Members
-| Name | Student ID | Primary Responsibility |
-| :--- | :--- | :--- |
-| Member 1 (Wahid Ridwan) | ID-20234203090| System Architecture, Authentication, Role Control, Product & Stock Management |
-| Member 2 (Imtiyaj Bin Islam) | ID-20234203046 | Sales Workflow, Stock Deduction Logic, Search & Filtering |
-| Member 3 (Md.Tamim Dari)| ID-20234203048 | Dashboard & Summary Reports, SRS & Documentation, Testing |
+## API Endpoints for Frontend
 
-## Technology Stack
-- **Frontend:** [e.g., HTML, CSS, JavaScript / React / Tailwind CSS]
-- **Backend:** [e.g., Python / Django / Node.js / Express / PHP / Laravel]
-- **Database:** [e.g., MySQL / PostgreSQL / SQLite / MongoDB]
+### 1. Auth
+- `POST /auth/register.php` -> Body: `{"name":"User Name","email":"user@example.com","password":"secret","role":"sales_staff"}`
+- `POST /auth/login.php` -> Body: `{"email":"user@example.com","password":"secret"}`
 
-## User Roles & Permissions
-- **Admin:** Full access to user/role management, categories, products, stock restocking, sales, and reports.
-- **Inventory Manager:** Manage categories and products, restock inventory, and monitor low-stock alerts.
-- **Sales Staff:** View available products, search/filter inventory, and create validated sales orders.
+### 2. Categories
+- `GET /categories.php` -> Get all categories
+- `POST /categories.php` -> Body: `{"name":"Electronics","description":"Gadgets"}`
+- `PUT /categories.php` -> Body: `{"id":1,"name":"Electronics","description":"Updated"}`
+- `DELETE /categories.php?id=1` -> Delete category
 
-## Core Features
-- Secure authentication (login/logout) with hashed passwords and role-based route protection
-- Category and product management with SKU, unit price, and low-stock thresholds
-- Real-time stock validation (prevents selling more than available stock) and automatic stock updates on sale
-- Database-driven search and filtering (by product name/SKU, category, stock status, and sales date)
-- Dashboard overview cards and summary tables for total products, low-stock items, and sales performance
+### 3. Products
+- `GET /products.php` -> Optional filters: `?category_id=1&search=mouse&low_stock=1`
+- `POST /products.php` -> Body: `{"category_id":1,"name":"USB Mouse","sku":"SKU-01","unit_price":450,"stock_quantity":20,"low_stock_threshold":5}`
+- `PUT /products.php` -> Body: `{"id":1,"category_id":1,"name":"USB Mouse","sku":"SKU-01","unit_price":500,"stock_quantity":18,"low_stock_threshold":5}`
+- `DELETE /products.php?id=1` -> Delete product
 
-## Setup & Installation
-1. **Clone the repository:**
-   ```bash
-   git clone [https://github.com/](https://github.com/)<your-username>/stockpilot-inventory-sales.git
-   cd stockpilot-inventory-sales# stockpilot-inventory-sales
+### 4. Sales
+- `GET /sales.php` -> Get all sales
+- `GET /sales.php?id=1` -> Get single sale invoice with items
+- `POST /sales.php` -> Body: `{"created_by":1,"customer_name":"Walk-in Customer","items":[{"product_id":1,"quantity":2}]}`
+
+### 5. Dashboard
+- `GET /dashboard.php` -> Get summary cards, low stock alerts, and recent sales
