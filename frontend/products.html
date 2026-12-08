@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StockPilot — Products</title>
+  <link rel="stylesheet" href="css/app.css?v=2" />
+  <link rel="stylesheet" href="css/products.css?v=1" />
+</head>
+<body>
+  <div class="app-layout">
+    <div id="sidebarOverlay" class="sidebar-overlay"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-top">
+        <div class="brand">
+          <div class="brand-left">
+            <div class="brand-mark">SP</div>
+            <div>
+              <div class="brand-name">StockPilot</div>
+              <div class="brand-tag">Inventory &amp; Sales</div>
+            </div>
+          </div>
+          <button type="button" id="closeSidebarBtn" class="close-sidebar-btn" aria-label="Close menu">&times;</button>
+        </div>
+
+        <nav class="nav-links">
+          <a href="dashboard.html" class="nav-link">
+            <span class="nav-dot"></span>
+            <span>Dashboard</span>
+          </a>
+          <a href="products.html" class="nav-link active">
+            <span class="nav-dot"></span>
+            <span>Products</span>
+          </a>
+          <a href="categories.html" class="nav-link">
+            <span class="nav-dot"></span>
+            <span>Categories</span>
+          </a>
+          <a href="sales.html" class="nav-link">
+            <span class="nav-dot"></span>
+            <span>Sales / POS</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="user-pill">
+          <div id="userName" class="user-pill-name">Admin User</div>
+          <div id="userRole" class="user-pill-role">Store Manager</div>
+        </div>
+        <button type="button" id="logoutBtn" class="logout-btn">Sign Out</button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-area">
+      <div class="container">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button type="button" id="openSidebarBtn" class="menu-toggle" aria-label="Open menu">&#9776;</button>
+            <div>
+              <h1 class="page-title">Products</h1>
+              <p class="page-subtitle">Manage catalog items, pricing, and live stock quantities</p>
+            </div>
+          </div>
+
+          <div class="topbar-actions">
+            <button type="button" id="addProductBtn" class="btn btn-primary">+ Add Product</button>
+          </div>
+        </header>
+
+        <div id="previewNotice" class="notice-bar">
+          Preview mode active: displaying sample catalog data until the backend API responds.
+        </div>
+
+        <section class="panel">
+          <div class="toolbar">
+            <div class="filters">
+              <input
+                type="search"
+                id="searchInput"
+                class="input-control"
+                placeholder="Search by name or SKU..."
+                aria-label="Search products"
+              />
+              <select id="categoryFilter" class="select-control" aria-label="Filter by category">
+                <option value="">All Categories</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>SKU</th>
+                  <th>Product Name</th>
+                  <th>Category</th>
+                  <th>Price</th>
+                  <th>Stock</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="productsTableBody">
+                <tr>
+                  <td colspan="7" class="empty-state">Loading products...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Add / Edit Product Modal -->
+  <div id="productModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="modalTitle" class="modal-title">Add Product</h2>
+        <button type="button" id="closeModalBtn" class="modal-close" aria-label="Close modal">&times;</button>
+      </div>
+
+      <form id="productForm" novalidate>
+        <div class="modal-body">
+          <input type="hidden" id="productId" />
+
+          <div class="form-row">
+            <div class="form-field">
+              <label for="productName">Product Name *</label>
+              <input type="text" id="productName" class="input-control" placeholder="Wireless Mouse" required />
+            </div>
+            <div class="form-field">
+              <label for="productSku">SKU *</label>
+              <input type="text" id="productSku" class="input-control" placeholder="PRD-1001" required />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-field">
+              <label for="productCategory">Category</label>
+              <select id="productCategory" class="select-control">
+                <option value="General">General</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="productPrice">Unit Price ($) *</label>
+              <input type="number" id="productPrice" class="input-control" step="0.01" min="0" placeholder="29.99" required />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-field">
+              <label for="productStock">Stock Quantity *</label>
+              <input type="number" id="productStock" class="input-control" min="0" placeholder="25" required />
+            </div>
+            <div class="form-field">
+              <label for="productReorder">Low Stock Alert</label>
+              <input type="number" id="productReorder" class="input-control" min="0" value="5" />
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="productDescription">Description</label>
+            <textarea id="productDescription" class="textarea-control" placeholder="Optional item notes..."></textarea>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="cancelModalBtn" class="btn btn-ghost">Cancel</button>
+          <button type="submit" id="saveProductBtn" class="btn btn-primary">Save Product</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/api.js?v=4"></script>
+  <script src="js/products.js?v=1"></script>
+</body>
+</html>

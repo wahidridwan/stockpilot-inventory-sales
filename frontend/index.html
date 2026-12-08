@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StockPilot — Sign In</title>
+  <link rel="stylesheet" href="css/style.css?v=2" />
+</head>
+<body>
+  <main class="auth-screen">
+    <section class="auth-box" aria-label="Authentication">
+      <div class="brand">
+        <div class="brand-mark">SP</div>
+        <div>
+          <h1 class="brand-title">StockPilot</h1>
+          <p class="brand-sub">Inventory &amp; Sales Management</p>
+        </div>
+      </div>
+
+      <div class="mode-switch" role="tablist">
+        <button type="button" id="tabLogin" class="mode-btn active" role="tab" aria-selected="true">Login</button>
+        <button type="button" id="tabRegister" class="mode-btn" role="tab" aria-selected="false">Register</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="loginForm" class="form-panel active" novalidate>
+        <div class="field">
+          <label for="loginIdentifier">Email or Username</label>
+          <input
+            type="text"
+            id="loginIdentifier"
+            name="email"
+            placeholder="you@example.com"
+            autocomplete="username"
+            required
+          />
+        </div>
+
+        <div class="field">
+          <label for="loginPassword">Password</label>
+          <input
+            type="password"
+            id="loginPassword"
+            name="password"
+            placeholder="••••••••"
+            autocomplete="current-password"
+            required
+          />
+        </div>
+
+        <button type="submit" class="submit-btn">Continue</button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="registerForm" class="form-panel" novalidate>
+        <div class="field">
+          <label for="regName">Full Name</label>
+          <input
+            type="text"
+            id="regName"
+            name="name"
+            placeholder="John Doe"
+            autocomplete="name"
+            required
+          />
+        </div>
+
+        <div class="field">
+          <label for="regEmail">Email</label>
+          <input
+            type="email"
+            id="regEmail"
+            name="email"
+            placeholder="you@example.com"
+            autocomplete="email"
+            required
+          />
+        </div>
+
+        <div class="field">
+          <label for="regPassword">Password</label>
+          <input
+            type="password"
+            id="regPassword"
+            name="password"
+            placeholder="Minimum 6 characters"
+            autocomplete="new-password"
+            minlength="6"
+            required
+          />
+        </div>
+
+        <button type="submit" class="submit-btn">Create Account</button>
+      </form>
+
+      <p id="feedback" class="feedback" role="status"></p>
+
+      <div class="preview-link">
+        <a href="dashboard.html">Preview Dashboard &rarr;</a>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/api.js?v=2"></script>
+  <script>
+    (function () {
+      const tabLogin = document.getElementById("tabLogin");
+      const tabRegister = document.getElementById("tabRegister");
+      const loginForm = document.getElementById("loginForm");
+      const registerForm = document.getElementById("registerForm");
+      const feedback = document.getElementById("feedback");
+
+      function setFeedback(message, state) {
+        feedback.textContent = message || "";
+        feedback.className = state ? "feedback " + state : "feedback";
+      }
+
+      function switchTab(mode) {
+        const isLogin = mode === "login";
+
+        tabLogin.classList.toggle("active", isLogin);
+        tabRegister.classList.toggle("active", !isLogin);
+        tabLogin.setAttribute("aria-selected", String(isLogin));
+        tabRegister.setAttribute("aria-selected", String(!isLogin));
+
+        loginForm.classList.toggle("active", isLogin);
+        registerForm.classList.toggle("active", !isLogin);
+
+        // Fallback inline display to guarantee instant switching even if CSS cache lags
+        loginForm.style.display = isLogin ? "flex" : "none";
+        registerForm.style.display = !isLogin ? "flex" : "none";
+
+        setFeedback("");
+      }
+
+      // Initialize default tab state
+      switchTab("login");
+
+      tabLogin.addEventListener("click", function () {
+        switchTab("login");
+      });
+
+      tabRegister.addEventListener("click", function () {
+        switchTab("register");
+      });
+
+      loginForm.addEventListener("submit", async function (e) {
+        e.preventDefault();
+
+        const email = document.getElementById("loginIdentifier").value.trim();
+        const password = document.getElementById("loginPassword").value;
+
+        if (!email || !password) {
+          setFeedback("Please fill in all required fields.", "error");
+          return;
+        }
+
+        setFeedback("Signing in...");
+
+        try {
+          if (typeof apiPost !== "function") {
+            throw new Error("API helper not loaded");
+          }
+          const res = await apiPost("auth/login.php", { email: email, password: password });
+          localStorage.setItem("stockpilot_user", JSON.stringify(res.user || res));
+          setFeedback("Login successful. Redirecting to dashboard...", "success");
+          setTimeout(function () {
+            window.location.href = "dashboard.html";
+          }, 500);
+        } catch (err) {
+          setFeedback(
+            "Backend unreachable (" + err.message + "). Click 'Preview Dashboard' below to inspect the UI.",
+            "error"
+          );
+        }
+      });
+
+      registerForm.addEventListener("submit", async function (e) {
+        e.preventDefault();
+
+        const name = document.getElementById("regName").value.trim();
+        const email = document.getElementById("regEmail").value.trim();
+        const password = document.getElementById("regPassword").value;
+
+        if (!name || !email || password.length < 6) {
+          setFeedback("Enter valid details and at least a 6-character password.", "error");
+          return;
+        }
+
+        setFeedback("Creating account...");
+
+        try {
+          if (typeof apiPost !== "function") {
+            throw new Error("API helper not loaded");
+          }
+          await apiPost("auth/register.php", { name: name, email: email, password: password });
+          setFeedback("Account created. Switch to Login to sign in.", "success");
+          registerForm.reset();
+        } catch (err) {
+          setFeedback(err.message, "error");
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

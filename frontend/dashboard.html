@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StockPilot — Dashboard</title>
+  <link rel="stylesheet" href="css/app.css?v=1" />
+</head>
+<body>
+  <div class="app-layout">
+    <div id="sidebarOverlay" class="sidebar-overlay"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-top">
+        <div class="brand">
+          <div class="brand-left">
+            <div class="brand-mark">SP</div>
+            <div>
+              <div class="brand-name">StockPilot</div>
+              <div class="brand-tag">Inventory &amp; Sales</div>
+            </div>
+          </div>
+          <button type="button" id="closeSidebarBtn" class="close-sidebar-btn" aria-label="Close menu">&times;</button>
+        </div>
+
+        <nav class="nav-links">
+          <a href="dashboard.html" class="nav-link active">
+            <span class="nav-dot"></span>
+            <span>Dashboard</span>
+          </a>
+          <a href="products.html" class="nav-link">
+            <span class="nav-dot"></span>
+            <span>Products</span>
+          </a>
+          <a href="categories.html" class="nav-link">
+            <span class="nav-dot"></span>
+            <span>Categories</span>
+          </a>
+          <a href="sales.html" class="nav-link">
+            <span class="nav-dot"></span>
+            <span>Sales / POS</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="user-pill">
+          <div id="userName" class="user-pill-name">Admin User</div>
+          <div id="userRole" class="user-pill-role">Store Manager</div>
+        </div>
+        <button type="button" id="logoutBtn" class="logout-btn">Sign Out</button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-area">
+      <div class="container">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button type="button" id="openSidebarBtn" class="menu-toggle" aria-label="Open menu">&#9776;</button>
+            <div>
+              <h1 class="page-title">Dashboard</h1>
+              <p id="statusCaption" class="page-subtitle">Overview of your inventory and sales performance</p>
+            </div>
+          </div>
+
+          <div class="topbar-actions">
+            <a href="products.html" class="btn btn-ghost">+ Add Product</a>
+            <a href="sales.html" class="btn btn-primary">New Sale</a>
+          </div>
+        </header>
+
+        <!-- KPI Summary Cards -->
+        <section class="kpi-grid" aria-label="Key Metrics">
+          <article class="kpi-card">
+            <span class="kpi-label">Total Products</span>
+            <strong id="kpiProducts" class="kpi-value">0</strong>
+            <span id="kpiCategoriesMeta" class="kpi-meta">Across 0 categories</span>
+          </article>
+
+          <article class="kpi-card">
+            <span class="kpi-label">Total Stock Units</span>
+            <strong id="kpiStock" class="kpi-value">0</strong>
+            <span class="kpi-meta">Available in inventory</span>
+          </article>
+
+          <article class="kpi-card">
+            <span class="kpi-label">Total Revenue</span>
+            <strong id="kpiRevenue" class="kpi-value">$0.00</strong>
+            <span id="kpiOrdersMeta" class="kpi-meta">0 completed sales</span>
+          </article>
+
+          <article class="kpi-card">
+            <span class="kpi-label">Low Stock Items</span>
+            <strong id="kpiLowStock" class="kpi-value text-warning">0</strong>
+            <span class="kpi-meta">Threshold &le; 5 units</span>
+          </article>
+        </section>
+
+        <!-- Tables & Alerts -->
+        <section class="dashboard-grid">
+          <article class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title">Recent Sales</h2>
+              <a href="sales.html" class="panel-link">View All &rarr;</a>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Invoice</th>
+                    <th>Customer</th>
+                    <th>Items</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="recentSalesBody">
+                  <tr>
+                    <td colspan="5" class="empty-state">Loading sales...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title">Low Stock Alerts</h2>
+              <a href="products.html" class="panel-link">Manage Stock &rarr;</a>
+            </div>
+            <div id="lowStockList" class="alert-list">
+              <div class="empty-state">Checking stock levels...</div>
+            </div>
+          </article>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/api.js?v=3"></script>
+  <script>
+    (function () {
+      // Mobile sidebar drawer controls
+      const sidebar = document.getElementById("sidebar");
+      const overlay = document.getElementById("sidebarOverlay");
+      const openBtn = document.getElementById("openSidebarBtn");
+      const closeBtn = document.getElementById("closeSidebarBtn");
+
+      function toggleSidebar(open) {
+        sidebar.classList.toggle("open", open);
+        overlay.classList.toggle("show", open);
+      }
+
+      openBtn.addEventListener("click", function () { toggleSidebar(true); });
+      closeBtn.addEventListener("click", function () { toggleSidebar(false); });
+      overlay.addEventListener("click", function () { toggleSidebar(false); });
+
+      // Load user info if saved
+      try {
+        const rawUser = localStorage.getItem("stockpilot_user");
+        if (rawUser) {
+          const user = JSON.parse(rawUser);
+          if (user && user.name) {
+            document.getElementById("userName").textContent = user.name;
+          }
+          if (user && user.role) {
+            document.getElementById("userRole").textContent = user.role;
+          }
+        }
+      } catch (_) {}
+
+      document.getElementById("logoutBtn").addEventListener("click", function () {
+        localStorage.removeItem("stockpilot_user");
+        window.location.href = "index.html";
+      });
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function formatCurrency(val) {
+        return "$" + Number(val || 0).toLocaleString("en-US", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        });
+      }
+
+      // Demo fallback data when PHP server is offline
+      const DEMO_DASHBOARD = {
+        total_products: 24,
+        total_categories: 5,
+        total_stock: 418,
+        total_revenue: 12840.50,
+        total_sales: 63,
+        low_stock_count: 3,
+        recent_sales: [
+          { invoice: "INV-1042", customer: "Walk-in Customer", items_count: 3, total: 245.00, status: "Completed" },
+          { invoice: "INV-1041", customer: "Apex Traders", items_count: 8, total: 1120.00, status: "Completed" },
+          { invoice: "INV-1040", customer: "Metro Mart", items_count: 2, total: 89.50, status: "Completed" },
+          { invoice: "INV-1039", customer: "Walk-in Customer", items_count: 1, total: 45.00, status: "Pending" },
+        ],
+        low_stock_items: [
+          { name: "USB-C Multiport Hub", sku: "PRD-1002", stock_qty: 2 },
+          { name: "Wireless Mechanical Keyboard", sku: "PRD-1008", stock_qty: 4 },
+          { name: "Ergonomic Wireless Mouse", sku: "PRD-1014", stock_qty: 0 },
+        ],
+      };
+
+      function renderDashboard(data) {
+        document.getElementById("kpiProducts").textContent = data.total_products ?? 0;
+        document.getElementById("kpiCategoriesMeta").textContent =
+          "Across " + (data.total_categories ?? 0) + " categories";
+        document.getElementById("kpiStock").textContent = data.total_stock ?? 0;
+        document.getElementById("kpiRevenue").textContent = formatCurrency(data.total_revenue);
+        document.getElementById("kpiOrdersMeta").textContent =
+          (data.total_sales ?? 0) + " completed sales";
+        document.getElementById("kpiLowStock").textContent = data.low_stock_count ?? 0;
+
+        const salesBody = document.getElementById("recentSalesBody");
+        const sales = Array.isArray(data.recent_sales) ? data.recent_sales : [];
+
+        if (!sales.length) {
+          salesBody.innerHTML = '<tr><td colspan="5" class="empty-state">No recent sales found.</td></tr>';
+        } else {
+          salesBody.innerHTML = sales
+            .map(function (row) {
+              const isCompleted = String(row.status || "Completed").toLowerCase() === "completed";
+              const badgeClass = isCompleted ? "badge-success" : "badge-warning";
+              return (
+                "<tr>" +
+                  "<td><strong>" + escapeHtml(row.invoice || ("#" + row.id)) + "</strong></td>" +
+                  "<td>" + escapeHtml(row.customer || "Walk-in") + "</td>" +
+                  "<td>" + Number(row.items_count || row.items || 1) + "</td>" +
+                  "<td>" + formatCurrency(row.total || row.total_amount) + "</td>" +
+                  '<td><span class="badge ' + badgeClass + '">' + escapeHtml(row.status || "Completed") + "</span></td>" +
+                "</tr>"
+              );
+            })
+            .join("");
+        }
+
+        const alertList = document.getElementById("lowStockList");
+        const alerts = Array.isArray(data.low_stock_items) ? data.low_stock_items : [];
+
+        if (!alerts.length) {
+          alertList.innerHTML = '<div class="empty-state">All products are well stocked.</div>';
+        } else {
+          alertList.innerHTML = alerts
+            .map(function (item) {
+              const qty = Number(item.stock_qty ?? item.stock ?? 0);
+              const badgeClass = qty === 0 ? "badge-danger" : "badge-warning";
+              const label = qty === 0 ? "Out of stock" : qty + " left";
+              return (
+                '<div class="alert-item">' +
+                  "<div>" +
+                    '<div class="alert-name">' + escapeHtml(item.name) + "</div>" +
+                    '<div class="alert-sku">' + escapeHtml(item.sku || "") + "</div>" +
+                  "</div>" +
+                  '<span class="badge ' + badgeClass + '">' + label + "</span>" +
+                "</div>"
+              );
+            })
+            .join("");
+        }
+      }
+
+      async function loadDashboard() {
+        try {
+          const res = await apiGet("dashboard.php");
+          const payload = res.data || res;
+          renderDashboard(payload);
+        } catch (_) {
+          document.getElementById("statusCaption").textContent =
+            "Preview mode — showing sample metrics until backend is connected";
+          renderDashboard(DEMO_DASHBOARD);
+        }
+      }
+
+      loadDashboard();
+    })();
+  </script>
+</body>
+</html>
