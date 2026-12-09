@@ -1,0 +1,420 @@
+{
+  "info": {
+    "name": "StockPilot Inventory & Sales API",
+    "_postman_id": "a7e9b2d0-5f4c-4c3b-9b2a-stockpilot001",
+    "description": "End-to-end QA & API test collection for StockPilot (Auth, Categories, Products, Sales/POS, Dashboard).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000/backend/api",
+      "type": "string"
+    },
+    {
+      "key": "userId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "categoryId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "productId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "saleId",
+      "value": "1",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Auth",
+      "item": [
+        {
+          "name": "Register User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201 or 409 (already exists)', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201, 409]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"QA Cashier\",\n  \"email\": \"cashier.qa@stockpilot.com\",\n  \"password\": \"secret123\",\n  \"role\": \"sales_staff\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/register.php"
+          }
+        },
+        {
+          "name": "Login User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test('Login succeeded and returned user', function () {",
+                  "    pm.expect(json.success).to.eql(true);",
+                  "    pm.expect(json.user).to.be.an('object');",
+                  "});",
+                  "if (json.user && json.user.id) {",
+                  "    pm.collectionVariables.set('userId', String(json.user.id));",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"cashier.qa@stockpilot.com\",\n  \"password\": \"secret123\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login.php"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Categories",
+      "item": [
+        {
+          "name": "Get All Categories",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test('Returns categories array', function () {",
+                  "    pm.expect(json.success).to.eql(true);",
+                  "    pm.expect(json.categories).to.be.an('array');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/categories.php"
+          }
+        },
+        {
+          "name": "Create Category",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Created or duplicate', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201, 409]);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "if (json.id) { pm.collectionVariables.set('categoryId', String(json.id)); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Networking\",\n  \"description\": \"Routers, switches, and LAN cables\"\n}"
+            },
+            "url": "{{baseUrl}}/categories.php"
+          }
+        },
+        {
+          "name": "Update Category",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": {{categoryId}},\n  \"name\": \"Networking & WiFi\",\n  \"description\": \"Updated networking gear\"\n}"
+            },
+            "url": "{{baseUrl}}/categories.php"
+          }
+        },
+        {
+          "name": "Delete Category",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/categories.php?id={{categoryId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Products",
+      "item": [
+        {
+          "name": "Get All Products",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test('Returns products array', function () {",
+                  "    pm.expect(json.success).to.eql(true);",
+                  "    pm.expect(json.products).to.be.an('array');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/products.php"
+          }
+        },
+        {
+          "name": "Filter Low Stock Products",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/products.php?low_stock=1"
+          }
+        },
+        {
+          "name": "Create Product",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Created or duplicate SKU', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201, 409]);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "if (json.id) { pm.collectionVariables.set('productId', String(json.id)); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category_id\": 1,\n  \"name\": \"USB Hub 4-Port\",\n  \"sku\": \"SKU-UH-099\",\n  \"unit_price\": 650,\n  \"stock_quantity\": 15,\n  \"low_stock_threshold\": 5\n}"
+            },
+            "url": "{{baseUrl}}/products.php"
+          }
+        },
+        {
+          "name": "Update Product",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": {{productId}},\n  \"category_id\": 1,\n  \"name\": \"USB Hub 4-Port Pro\",\n  \"sku\": \"SKU-UH-099\",\n  \"unit_price\": 700,\n  \"stock_quantity\": 14,\n  \"low_stock_threshold\": 5\n}"
+            },
+            "url": "{{baseUrl}}/products.php"
+          }
+        },
+        {
+          "name": "Delete Product",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/products.php?id={{productId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Sales & POS",
+      "item": [
+        {
+          "name": "Get All Sales (History)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test('Returns sales array', function () {",
+                  "    pm.expect(json.success).to.eql(true);",
+                  "    pm.expect(json.sales).to.be.an('array');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/sales.php"
+          }
+        },
+        {
+          "name": "Get Single Sale Invoice",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test('Sale has line items', function () {",
+                  "    pm.expect(json.success).to.eql(true);",
+                  "    pm.expect(json.sale.items).to.be.an('array');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/sales.php?id={{saleId}}"
+          }
+        },
+        {
+          "name": "Create Sale (POS Checkout)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test('Sale created with sale_id', function () {",
+                  "    pm.expect(json.success).to.eql(true);",
+                  "    pm.expect(json.sale_id).to.be.a('number');",
+                  "});",
+                  "if (json.sale_id) { pm.collectionVariables.set('saleId', String(json.sale_id)); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"created_by\": 1,\n  \"customer_name\": \"Walk-in Customer\",\n  \"items\": [\n    { \"product_id\": 1, \"quantity\": 1 }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/sales.php"
+          }
+        },
+        {
+          "name": "Create Sale (Insufficient Stock Should Fail)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Returns 400 on insufficient stock', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test('Success is false', function () {",
+                  "    pm.expect(json.success).to.eql(false);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"created_by\": 1,\n  \"customer_name\": \"QA Overflow Test\",\n  \"items\": [\n    { \"product_id\": 1, \"quantity\": 99999 }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/sales.php"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Dashboard",
+      "item": [
+        {
+          "name": "Get Dashboard Summary",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test('Summary object present', function () {",
+                  "    pm.expect(json.success).to.eql(true);",
+                  "    pm.expect(json.summary).to.be.an('object');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/dashboard.php"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -16,11 +16,13 @@
   document.getElementById("closeSidebarBtn").addEventListener("click", closeSidebar);
   overlay.addEventListener("click", closeSidebar);
 
-  // User session display & sign out
+  // Active user session (defaults to id=1 seeded Admin User if opened directly)
+  let currentUserId = 1;
   try {
     const rawUser = localStorage.getItem("stockpilot_user");
     if (rawUser) {
       const user = JSON.parse(rawUser);
+      if (user && user.id) currentUserId = Number(user.id) || 1;
       if (user && user.name) document.getElementById("userName").textContent = user.name;
       if (user && user.role) document.getElementById("userRole").textContent = user.role;
     }
@@ -33,27 +35,21 @@
 
   let isPreviewMode = false;
   let products = [];
+  let categories = [];
   let cart = [];
   let recentSales = [];
 
-  const DEMO_PRODUCTS = [
-    { id: 1, sku: "PRD-1001", name: "Mechanical Keyboard", category: "Electronics", price: 79.00, stock_qty: 18 },
-    { id: 2, sku: "PRD-1002", name: "USB-C Multiport Hub", category: "Accessories", price: 34.50, stock_qty: 12 },
-    { id: 3, sku: "PRD-1003", name: "Ergonomic Office Chair", category: "Office", price: 199.00, stock_qty: 9 },
-    { id: 4, sku: "PRD-1004", name: "Wireless Mouse", category: "Accessories", price: 24.99, stock_qty: 22 },
-  ];
-
-  const DEMO_SALES = [
-    { id: 1042, invoice: "INV-1042", customer: "Walk-in Customer", items_count: 2, total: 113.50, status: "Completed" },
-    { id: 1041, invoice: "INV-1041", customer: "Apex Traders", items_count: 1, total: 199.00, status: "Completed" },
-  ];
-
   const catalogList = document.getElementById("catalogList");
   const searchInput = document.getElementById("posSearchInput");
+  const categoryFilter = document.getElementById("posCategoryFilter");
   const cartItemsEl = document.getElementById("cartItems");
   const recentSalesBody = document.getElementById("recentSalesBody");
   const previewNotice = document.getElementById("previewNotice");
   const checkoutFeedback = document.getElementById("checkoutFeedback");
+
+  const invoiceModal = document.getElementById("invoiceModal");
+  const invoiceModalTitle = document.getElementById("invoiceModalTitle");
+  const invoiceModalBody = document.getElementById("invoiceModalBody");
 
   function escapeHtml(str) {
     return String(str || "")
@@ -70,43 +66,72 @@
     });
   }
 
+  function formatInvoiceCode(id) {
+    return "INV-" + String(id).padStart(4, "0");
+  }
+
   function setFeedback(msg, type) {
     checkoutFeedback.textContent = msg || "";
     checkoutFeedback.className = type ? "checkout-feedback " + type : "checkout-feedback";
   }
 
+  function renderCategoryOptions() {
+    const current = categoryFilter.value;
+    const options = ['<option value="">All Categories</option>'];
+    categories.forEach(function (cat) {
+      options.push(
+        '<option value="' + cat.id + '">' + escapeHtml(cat.name) + "</option>"
+      );
+    });
+    categoryFilter.innerHTML = options.join("");
+    categoryFilter.value = current;
+  }
+
   function renderCatalog() {
     const q = searchInput.value.trim().toLowerCase();
+    const catId = categoryFilter.value;
+
     const list = products.filter(function (p) {
-      return (
+      const matchesSearch =
         !q ||
         String(p.name || "").toLowerCase().includes(q) ||
-        String(p.sku || "").toLowerCase().includes(q)
-      );
+        String(p.sku || "").toLowerCase().includes(q);
+      const matchesCategory = !catId || String(p.category_id) === String(catId);
+      return matchesSearch && matchesCategory;
     });
 
     if (!list.length) {
-      catalogList.innerHTML = '<div class="empty-state">No products match your search.</div>';
+      catalogList.innerHTML = '<div class="empty-state">No products match your filter.</div>';
       return;
     }
 
     catalogList.innerHTML = list
       .map(function (p) {
-        const stock = Number(p.stock_qty ?? p.stock ?? 0);
+        const stock = Number(p.stock_quantity ?? 0);
+        const threshold = Number(p.low_stock_threshold ?? 5);
         const disabled = stock <= 0 ? "disabled" : "";
-        const stockText = stock <= 0 ? "Out of stock" : stock + " in stock";
+        let stockClass = "catalog-stock";
+        let stockText = stock + " in stock";
+
+        if (stock <= 0) {
+          stockClass += " out";
+          stockText = "Out of stock";
+        } else if (stock <= threshold) {
+          stockClass += " low";
+          stockText = "Low: " + stock + " left";
+        }
 
         return (
           '<div class="catalog-item">' +
             '<div class="catalog-top">' +
               "<div>" +
                 '<div class="catalog-name">' + escapeHtml(p.name) + "</div>" +
-                '<div class="catalog-sku">' + escapeHtml(p.sku) + "</div>" +
+                '<div class="catalog-sku">' + escapeHtml(p.sku) + " &bull; " + escapeHtml(p.category_name || "") + "</div>" +
               "</div>" +
-              '<div class="catalog-price">' + formatMoney(p.price) + "</div>" +
+              '<div class="catalog-price">' + formatMoney(p.unit_price) + "</div>" +
             "</div>" +
             '<div class="catalog-bottom">' +
-              '<span class="catalog-stock">' + stockText + "</span>" +
+              '<span class="' + stockClass + '">' + stockText + "</span>" +
               '<button type="button" class="btn btn-primary btn-sm" data-add-id="' + p.id + '" ' + disabled + ">+ Add</button>" +
             "</div>" +
           "</div>"
@@ -121,17 +146,18 @@
     } else {
       cartItemsEl.innerHTML = cart
         .map(function (entry) {
-          const lineTotal = Number(entry.price) * Number(entry.qty);
+          const lineTotal = Number(entry.unit_price) * Number(entry.qty);
           return (
             '<div class="cart-row">' +
               '<div class="cart-info">' +
                 '<div class="cart-title">' + escapeHtml(entry.name) + "</div>" +
-                '<div class="cart-sub">' + formatMoney(entry.price) + " each &bull; " + formatMoney(lineTotal) + "</div>" +
+                '<div class="cart-sub">' + formatMoney(entry.unit_price) + " &times; " + entry.qty + " = " + formatMoney(lineTotal) + "</div>" +
               "</div>" +
               '<div class="qty-controls">' +
-                '<button type="button" class="qty-btn" data-qty-dec="' + entry.id + '">&minus;</button>' +
+                '<button type="button" class="qty-btn" data-qty-dec="' + entry.id + '" aria-label="Decrease quantity">&minus;</button>' +
                 '<span class="qty-val">' + entry.qty + "</span>" +
-                '<button type="button" class="qty-btn" data-qty-inc="' + entry.id + '">+</button>' +
+                '<button type="button" class="qty-btn" data-qty-inc="' + entry.id + '" aria-label="Increase quantity">+</button>' +
+                '<button type="button" class="qty-btn remove" data-qty-rem="' + entry.id + '" aria-label="Remove item">&times;</button>' +
               "</div>" +
             "</div>"
           );
@@ -139,32 +165,36 @@
         .join("");
     }
 
-    const subtotal = cart.reduce(function (sum, item) {
-      return sum + Number(item.price) * Number(item.qty);
+    const totalQty = cart.reduce(function (sum, item) {
+      return sum + Number(item.qty);
     }, 0);
-    const tax = subtotal * 0.05;
-    const total = subtotal + tax;
+    const total = cart.reduce(function (sum, item) {
+      return sum + Number(item.unit_price) * Number(item.qty);
+    }, 0);
 
-    document.getElementById("cartSubtotal").textContent = formatMoney(subtotal);
-    document.getElementById("cartTax").textContent = formatMoney(tax);
+    document.getElementById("cartItemCount").textContent = String(totalQty);
+    document.getElementById("cartSubtotal").textContent = formatMoney(total);
     document.getElementById("cartTotal").textContent = formatMoney(total);
   }
 
   function renderRecentSales() {
-    if (!recentSales.length) {
-      recentSalesBody.innerHTML = '<tr><td colspan="5" class="empty-state">No sales recorded yet.</td></tr>';
+    const slice = recentSales.slice(0, 8);
+    if (!slice.length) {
+      recentSalesBody.innerHTML = '<tr><td colspan="7" class="empty-state">No sales recorded yet.</td></tr>';
       return;
     }
 
-    recentSalesBody.innerHTML = recentSales
+    recentSalesBody.innerHTML = slice
       .map(function (sale) {
         return (
           "<tr>" +
-            "<td><strong>" + escapeHtml(sale.invoice || ("#" + sale.id)) + "</strong></td>" +
-            "<td>" + escapeHtml(sale.customer || "Walk-in Customer") + "</td>" +
-            "<td>" + Number(sale.items_count || 1) + "</td>" +
-            "<td>" + formatMoney(sale.total || sale.total_amount) + "</td>" +
-            '<td><span class="badge badge-success">' + escapeHtml(sale.status || "Completed") + "</span></td>" +
+            "<td><strong>" + escapeHtml(formatInvoiceCode(sale.id)) + "</strong></td>" +
+            "<td>" + escapeHtml(sale.customer_name || "Walk-in Customer") + "</td>" +
+            "<td>" + escapeHtml(sale.created_by_name || "Staff") + "</td>" +
+            "<td>" + Number(sale.total_items || 0) + "</td>" +
+            "<td><strong>" + formatMoney(sale.total_amount) + "</strong></td>" +
+            "<td>" + escapeHtml(sale.created_at || "-") + "</td>" +
+            '<td><button type="button" class="btn btn-ghost btn-sm" data-view-sale="' + sale.id + '">Invoice</button></td>' +
           "</tr>"
         );
       })
@@ -177,7 +207,7 @@
     });
     if (!product) return;
 
-    const maxStock = Number(product.stock_qty ?? product.stock ?? 0);
+    const maxStock = Number(product.stock_quantity ?? 0);
     if (maxStock <= 0) return;
 
     const existing = cart.find(function (c) {
@@ -192,9 +222,9 @@
       existing.qty += 1;
     } else {
       cart.push({
-        id: product.id,
+        id: Number(product.id),
         name: product.name,
-        price: Number(product.price),
+        unit_price: Number(product.unit_price),
         qty: 1,
         maxStock: maxStock,
       });
@@ -202,6 +232,61 @@
 
     setFeedback("");
     renderCart();
+  }
+
+  function openInvoiceModal(sale) {
+    invoiceModalTitle.textContent = "Invoice " + formatInvoiceCode(sale.id);
+    const items = Array.isArray(sale.items) ? sale.items : [];
+
+    const rowsHtml = items.length
+      ? items
+          .map(function (it) {
+            return (
+              "<tr>" +
+                "<td>" + escapeHtml(it.product_name) + '<div class="catalog-sku">' + escapeHtml(it.sku) + "</div></td>" +
+                "<td>" + Number(it.quantity) + "</td>" +
+                "<td>" + formatMoney(it.unit_price) + "</td>" +
+                "<td><strong>" + formatMoney(it.subtotal) + "</strong></td>" +
+              "</tr>"
+            );
+          })
+          .join("")
+      : '<tr><td colspan="4" class="empty-state">No line items found.</td></tr>';
+
+    invoiceModalBody.innerHTML =
+      '<div class="invoice-meta">' +
+        '<div><span class="invoice-meta-label">Customer</span><strong>' + escapeHtml(sale.customer_name || "Walk-in Customer") + "</strong></div>" +
+        '<div><span class="invoice-meta-label">Cashier</span><strong>' + escapeHtml(sale.created_by_name || "Staff") + "</strong></div>" +
+        '<div><span class="invoice-meta-label">Invoice ID</span><strong>' + escapeHtml(formatInvoiceCode(sale.id)) + "</strong></div>" +
+        '<div><span class="invoice-meta-label">Date &amp; Time</span><strong>' + escapeHtml(sale.created_at || "-") + "</strong></div>" +
+      "</div>" +
+      '<div class="table-wrap">' +
+        '<table class="data-table">' +
+          "<thead><tr><th>Product</th><th>Qty</th><th>Unit Price</th><th>Subtotal</th></tr></thead>" +
+          "<tbody>" + rowsHtml + "</tbody>" +
+        "</table>" +
+      "</div>" +
+      '<div class="invoice-total-row">' +
+        "<span>Grand Total:</span>" +
+        "<span>" + formatMoney(sale.total_amount) + "</span>" +
+      "</div>";
+
+    invoiceModal.classList.add("open");
+  }
+
+  function closeInvoiceModal() {
+    invoiceModal.classList.remove("open");
+  }
+
+  async function viewSaleInvoice(saleId) {
+    try {
+      const res = await apiGet("sales.php?id=" + encodeURIComponent(saleId));
+      if (res && res.sale) {
+        openInvoiceModal(res.sale);
+      }
+    } catch (err) {
+      setFeedback("Could not load invoice: " + err.message, "error");
+    }
   }
 
   catalogList.addEventListener("click", function (e) {
@@ -213,13 +298,14 @@
   cartItemsEl.addEventListener("click", function (e) {
     const incBtn = e.target.closest("button[data-qty-inc]");
     const decBtn = e.target.closest("button[data-qty-dec]");
+    const remBtn = e.target.closest("button[data-qty-rem]");
 
     if (incBtn) {
       const id = Number(incBtn.getAttribute("data-qty-inc"));
-      const item = cart.find(function (c) { return Number(c.id) === id; });
+      const item = cart.find(function (c) { return c.id === id; });
       if (!item) return;
       if (item.qty >= item.maxStock) {
-        setFeedback("Cannot exceed available stock.", "error");
+        setFeedback("Cannot exceed available stock (" + item.maxStock + ").", "error");
         return;
       }
       item.qty += 1;
@@ -227,24 +313,45 @@
       renderCart();
     } else if (decBtn) {
       const id = Number(decBtn.getAttribute("data-qty-dec"));
-      const item = cart.find(function (c) { return Number(c.id) === id; });
+      const item = cart.find(function (c) { return c.id === id; });
       if (!item) return;
       if (item.qty > 1) {
         item.qty -= 1;
       } else {
-        cart = cart.filter(function (c) { return Number(c.id) !== id; });
+        cart = cart.filter(function (c) { return c.id !== id; });
       }
+      setFeedback("");
+      renderCart();
+    } else if (remBtn) {
+      const id = Number(remBtn.getAttribute("data-qty-rem"));
+      cart = cart.filter(function (c) { return c.id !== id; });
       setFeedback("");
       renderCart();
     }
   });
 
+  recentSalesBody.addEventListener("click", function (e) {
+    const btn = e.target.closest("button[data-view-sale]");
+    if (!btn) return;
+    viewSaleInvoice(Number(btn.getAttribute("data-view-sale")));
+  });
+
   searchInput.addEventListener("input", renderCatalog);
+  categoryFilter.addEventListener("change", renderCatalog);
 
   document.getElementById("clearCartBtn").addEventListener("click", function () {
     cart = [];
     setFeedback("");
     renderCart();
+  });
+
+  document.getElementById("closeInvoiceModal").addEventListener("click", closeInvoiceModal);
+  document.getElementById("doneInvoiceBtn").addEventListener("click", closeInvoiceModal);
+  document.getElementById("printInvoiceBtn").addEventListener("click", function () {
+    window.print();
+  });
+  invoiceModal.addEventListener("click", function (e) {
+    if (e.target === invoiceModal) closeInvoiceModal();
   });
 
   document.getElementById("completeSaleBtn").addEventListener("click", async function () {
@@ -253,83 +360,64 @@
       return;
     }
 
+    const btn = document.getElementById("completeSaleBtn");
     const customerName = document.getElementById("customerName").value.trim() || "Walk-in Customer";
-    const subtotal = cart.reduce(function (sum, item) {
-      return sum + Number(item.price) * Number(item.qty);
-    }, 0);
-    const total = subtotal * 1.05;
-    const totalItems = cart.reduce(function (sum, item) {
-      return sum + Number(item.qty);
-    }, 0);
 
     const payload = {
-      customer: customerName,
+      created_by: currentUserId,
+      customer_name: customerName,
       items: cart.map(function (c) {
-        return { product_id: c.id, quantity: c.qty, price: c.price };
+        return { product_id: c.id, quantity: c.qty };
       }),
-      total: Number(total.toFixed(2)),
     };
 
-    if (!isPreviewMode) {
-      try {
-        await apiPost("sales.php", payload);
-      } catch (err) {
-        setFeedback(err.message, "error");
-        return;
-      }
+    if (isPreviewMode) {
+      setFeedback("Cannot save sale while backend is offline.", "error");
+      return;
     }
 
-    // Deduct local stock display
-    cart.forEach(function (c) {
-      products = products.map(function (p) {
-        if (Number(p.id) === Number(c.id)) {
-          const current = Number(p.stock_qty ?? p.stock ?? 0);
-          return Object.assign({}, p, { stock_qty: Math.max(0, current - c.qty) });
-        }
-        return p;
-      });
-    });
+    btn.disabled = true;
+    setFeedback("Processing sale...");
 
-    const newSale = {
-      id: Date.now(),
-      invoice: "INV-" + Math.floor(1050 + Math.random() * 8900),
-      customer: customerName,
-      items_count: totalItems,
-      total: total,
-      status: "Completed",
-    };
+    try {
+      const res = await apiPost("sales.php", payload);
+      const createdId = res.sale_id;
 
-    recentSales.unshift(newSale);
-    cart = [];
-    document.getElementById("customerName").value = "";
-    setFeedback("Sale recorded (" + newSale.invoice + ").", "success");
+      cart = [];
+      document.getElementById("customerName").value = "";
+      setFeedback("Sale completed (" + formatInvoiceCode(createdId) + ").", "success");
 
-    renderCatalog();
-    renderCart();
-    renderRecentSales();
+      await loadPosData();
+      if (createdId) {
+        await viewSaleInvoice(createdId);
+      }
+    } catch (err) {
+      setFeedback(err.message, "error");
+    } finally {
+      btn.disabled = false;
+    }
   });
 
   async function loadPosData() {
     try {
-      const prodRes = await apiGet("products.php");
-      const list = Array.isArray(prodRes) ? prodRes : Array.isArray(prodRes.data) ? prodRes.data : [];
-      products = list;
+      const [prodRes, catRes, salesRes] = await Promise.all([
+        apiGet("products.php"),
+        apiGet("categories.php"),
+        apiGet("sales.php"),
+      ]);
+
+      products = Array.isArray(prodRes.products) ? prodRes.products : [];
+      categories = Array.isArray(catRes.categories) ? catRes.categories : [];
+      recentSales = Array.isArray(salesRes.sales) ? salesRes.sales : [];
+
       isPreviewMode = false;
       previewNotice.classList.remove("show");
     } catch (_) {
-      products = DEMO_PRODUCTS.slice();
       isPreviewMode = true;
       previewNotice.classList.add("show");
     }
 
-    try {
-      const salesRes = await apiGet("sales.php");
-      const sList = Array.isArray(salesRes) ? salesRes : Array.isArray(salesRes.data) ? salesRes.data : [];
-      recentSales = sList;
-    } catch (_) {
-      recentSales = DEMO_SALES.slice();
-    }
-
+    renderCategoryOptions();
     renderCatalog();
     renderCart();
     renderRecentSales();

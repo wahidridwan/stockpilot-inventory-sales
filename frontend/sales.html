@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>StockPilot — Sales / POS</title>
   <link rel="stylesheet" href="css/app.css?v=2" />
-  <link rel="stylesheet" href="css/sales.css?v=1" />
+  <link rel="stylesheet" href="css/sales.css?v=2" />
 </head>
 <body>
   <div class="app-layout">
@@ -42,13 +42,17 @@
             <span class="nav-dot"></span>
             <span>Sales / POS</span>
           </a>
+          <a href="sales-history.html" class="nav-link">
+            <span class="nav-dot"></span>
+            <span>Sales History</span>
+          </a>
         </nav>
       </div>
 
       <div class="sidebar-footer">
         <div class="user-pill">
           <div id="userName" class="user-pill-name">Admin User</div>
-          <div id="userRole" class="user-pill-role">Store Manager</div>
+          <div id="userRole" class="user-pill-role">admin</div>
         </div>
         <button type="button" id="logoutBtn" class="logout-btn">Sign Out</button>
       </div>
@@ -61,14 +65,17 @@
           <div class="topbar-left">
             <button type="button" id="openSidebarBtn" class="menu-toggle" aria-label="Open menu">&#9776;</button>
             <div>
-              <h1 class="page-title">Sales / POS</h1>
-              <p class="page-subtitle">Create customer orders, calculate totals, and update stock levels</p>
+              <h1 class="page-title">Point of Sale (POS)</h1>
+              <p class="page-subtitle">Select products, build customer bills, and deduct stock automatically</p>
             </div>
+          </div>
+          <div class="topbar-actions">
+            <a href="sales-history.html" class="btn btn-ghost">Sales History &rarr;</a>
           </div>
         </header>
 
         <div id="previewNotice" class="notice-bar">
-          Preview mode active: checkout updates local preview state until the backend API responds.
+          Backend API unreachable. Preview mode active — start the PHP &amp; MySQL servers to save live sales.
         </div>
 
         <section class="pos-grid">
@@ -82,16 +89,19 @@
                 placeholder="Search products by name or SKU..."
                 aria-label="Search products"
               />
+              <select id="posCategoryFilter" class="select-control pos-category-select" aria-label="Filter by category">
+                <option value="">All Categories</option>
+              </select>
             </div>
             <div id="catalogList" class="catalog-list">
               <div class="empty-state">Loading products...</div>
             </div>
           </article>
 
-          <!-- Cart & Checkout -->
-          <aside class="panel" aria-label="Current Order">
+          <!-- Cart & Billing Checkout -->
+          <aside class="panel" aria-label="Current Bill">
             <div class="panel-header">
-              <h2 class="panel-title">Current Order</h2>
+              <h2 class="panel-title">Current Bill</h2>
             </div>
 
             <div class="cart-body">
@@ -106,20 +116,20 @@
               </div>
 
               <div id="cartItems" class="cart-items">
-                <div class="empty-state">Cart is empty.</div>
+                <div class="empty-state">Cart is empty. Select a product to start.</div>
               </div>
 
               <div class="summary-box">
                 <div class="summary-line">
+                  <span>Items</span>
+                  <span id="cartItemCount">0</span>
+                </div>
+                <div class="summary-line">
                   <span>Subtotal</span>
                   <span id="cartSubtotal">$0.00</span>
                 </div>
-                <div class="summary-line">
-                  <span>Tax (5%)</span>
-                  <span id="cartTax">$0.00</span>
-                </div>
                 <div class="summary-line total">
-                  <span>Total</span>
+                  <span>Total Payable</span>
                   <span id="cartTotal">$0.00</span>
                 </div>
               </div>
@@ -138,6 +148,7 @@
         <section class="panel">
           <div class="panel-header">
             <h2 class="panel-title">Recent Sales</h2>
+            <a href="sales-history.html" class="btn btn-ghost btn-sm">View All</a>
           </div>
           <div class="table-wrap">
             <table class="data-table">
@@ -145,14 +156,16 @@
                 <tr>
                   <th>Invoice</th>
                   <th>Customer</th>
+                  <th>Cashier</th>
                   <th>Items</th>
                   <th>Total</th>
-                  <th>Status</th>
+                  <th>Date</th>
+                  <th>Action</th>
                 </tr>
               </thead>
               <tbody id="recentSalesBody">
                 <tr>
-                  <td colspan="5" class="empty-state">Loading recent sales...</td>
+                  <td colspan="7" class="empty-state">Loading recent sales...</td>
                 </tr>
               </tbody>
             </table>
@@ -162,7 +175,24 @@
     </main>
   </div>
 
+  <!-- Invoice Receipt Modal -->
+  <div id="invoiceModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="invoiceModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="invoiceModalTitle" class="modal-title">Sale Invoice</h3>
+        <button type="button" id="closeInvoiceModal" class="modal-close" aria-label="Close modal">&times;</button>
+      </div>
+      <div id="invoiceModalBody" class="modal-body">
+        <div class="empty-state">Loading invoice details...</div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="printInvoiceBtn" class="btn btn-ghost">Print Receipt</button>
+        <button type="button" id="doneInvoiceBtn" class="btn btn-primary">Done</button>
+      </div>
+    </div>
+  </div>
+
   <script src="js/api.js?v=4"></script>
-  <script src="js/sales.js?v=1"></script>
+  <script src="js/sales.js?v=2"></script>
 </body>
 </html>
