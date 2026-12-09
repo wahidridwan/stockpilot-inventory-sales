@@ -1,4 +1,4 @@
-const API_BASE_URL = "../backend/api"
+const API_BASE_URL = "../backend/api";
 
 async function apiRequest(endpoint, options = {}) {
   const config = {

@@ -3,181 +3,124 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>StockPilot — Products</title>
-  <link rel="stylesheet" href="css/app.css?v=2" />
-  <link rel="stylesheet" href="css/products.css?v=1" />
+  <title>Apparel Inventory — StockPilot</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
 </head>
-<body>
-  <div class="app-layout">
-    <div id="sidebarOverlay" class="sidebar-overlay"></div>
-
-    <!-- Sidebar -->
-    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
-      <div class="sidebar-top">
-        <div class="brand">
-          <div class="brand-left">
-            <div class="brand-mark">SP</div>
-            <div>
-              <div class="brand-name">StockPilot</div>
-              <div class="brand-tag">Inventory &amp; Sales</div>
-            </div>
-          </div>
-          <button type="button" id="closeSidebarBtn" class="close-sidebar-btn" aria-label="Close menu">&times;</button>
-        </div>
-
-        <nav class="nav-links">
-          <a href="dashboard.html" class="nav-link">
-            <span class="nav-dot"></span>
-            <span>Dashboard</span>
-          </a>
-          <a href="products.html" class="nav-link active">
-            <span class="nav-dot"></span>
-            <span>Products</span>
-          </a>
-          <a href="categories.html" class="nav-link">
-            <span class="nav-dot"></span>
-            <span>Categories</span>
-          </a>
-          <a href="sales.html" class="nav-link">
-            <span class="nav-dot"></span>
-            <span>Sales / POS</span>
-          </a>
-        </nav>
+<body class="bg-light">
+  <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+    <div class="container">
+      <a class="navbar-brand fw-bold" href="index.html">StockPilot Apparel</a>
+      <div class="navbar-nav">
+        <a class="nav-link" href="index.html">Dashboard</a>
+        <a class="nav-link" href="categories.html">Categories</a>
+        <a class="nav-link active" href="products.html">Apparel Items</a>
+        <a class="nav-link" href="sales.html">POS Sales</a>
       </div>
-
-      <div class="sidebar-footer">
-        <div class="user-pill">
-          <div id="userName" class="user-pill-name">Admin User</div>
-          <div id="userRole" class="user-pill-role">Store Manager</div>
-        </div>
-        <button type="button" id="logoutBtn" class="logout-btn">Sign Out</button>
-      </div>
-    </aside>
-
-    <!-- Main Content -->
-    <main class="main-area">
-      <div class="container">
-        <header class="topbar">
-          <div class="topbar-left">
-            <button type="button" id="openSidebarBtn" class="menu-toggle" aria-label="Open menu">&#9776;</button>
-            <div>
-              <h1 class="page-title">Products</h1>
-              <p class="page-subtitle">Manage catalog items, pricing, and live stock quantities</p>
-            </div>
-          </div>
-
-          <div class="topbar-actions">
-            <button type="button" id="addProductBtn" class="btn btn-primary">+ Add Product</button>
-          </div>
-        </header>
-
-        <div id="previewNotice" class="notice-bar">
-          Preview mode active: displaying sample catalog data until the backend API responds.
-        </div>
-
-        <section class="panel">
-          <div class="toolbar">
-            <div class="filters">
-              <input
-                type="search"
-                id="searchInput"
-                class="input-control"
-                placeholder="Search by name or SKU..."
-                aria-label="Search products"
-              />
-              <select id="categoryFilter" class="select-control" aria-label="Filter by category">
-                <option value="">All Categories</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>SKU</th>
-                  <th>Product Name</th>
-                  <th>Category</th>
-                  <th>Price</th>
-                  <th>Stock</th>
-                  <th>Status</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody id="productsTableBody">
-                <tr>
-                  <td colspan="7" class="empty-state">Loading products...</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-      </div>
-    </main>
-  </div>
-
-  <!-- Add / Edit Product Modal -->
-  <div id="productModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h2 id="modalTitle" class="modal-title">Add Product</h2>
-        <button type="button" id="closeModalBtn" class="modal-close" aria-label="Close modal">&times;</button>
-      </div>
-
-      <form id="productForm" novalidate>
-        <div class="modal-body">
-          <input type="hidden" id="productId" />
-
-          <div class="form-row">
-            <div class="form-field">
-              <label for="productName">Product Name *</label>
-              <input type="text" id="productName" class="input-control" placeholder="Wireless Mouse" required />
-            </div>
-            <div class="form-field">
-              <label for="productSku">SKU *</label>
-              <input type="text" id="productSku" class="input-control" placeholder="PRD-1001" required />
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="form-field">
-              <label for="productCategory">Category</label>
-              <select id="productCategory" class="select-control">
-                <option value="General">General</option>
-              </select>
-            </div>
-            <div class="form-field">
-              <label for="productPrice">Unit Price ($) *</label>
-              <input type="number" id="productPrice" class="input-control" step="0.01" min="0" placeholder="29.99" required />
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="form-field">
-              <label for="productStock">Stock Quantity *</label>
-              <input type="number" id="productStock" class="input-control" min="0" placeholder="25" required />
-            </div>
-            <div class="form-field">
-              <label for="productReorder">Low Stock Alert</label>
-              <input type="number" id="productReorder" class="input-control" min="0" value="5" />
-            </div>
-          </div>
-
-          <div class="form-field">
-            <label for="productDescription">Description</label>
-            <textarea id="productDescription" class="textarea-control" placeholder="Optional item notes..."></textarea>
-          </div>
-        </div>
-
-        <div class="modal-footer">
-          <button type="button" id="cancelModalBtn" class="btn btn-ghost">Cancel</button>
-          <button type="submit" id="saveProductBtn" class="btn btn-primary">Save Product</button>
-        </div>
-      </form>
     </div>
-  </div>
+  </nav>
 
-  <script src="js/api.js?v=4"></script>
-  <script src="js/products.js?v=1"></script>
+  <main class="container pb-5">
+    <div id="productAlert" class="alert d-none" role="alert"></div>
+
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <h5 id="productFormTitle" class="card-title mb-3">Add Apparel Item</h5>
+            <form id="productForm">
+              <div class="mb-3">
+                <label for="productName" class="form-label">Item Name</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  id="productName"
+                  placeholder="e.g. Oversized Cotton T-Shirt (L)"
+                  required
+                />
+              </div>
+              <div class="mb-3">
+                <label for="productSku" class="form-label">SKU Code</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  id="productSku"
+                  placeholder="e.g. CLT-TS-001"
+                  required
+                />
+              </div>
+              <div class="mb-3">
+                <label for="productCategory" class="form-label">Clothing Category</label>
+                <select class="form-select" id="productCategory" required>
+                  <option value="">Select Category</option>
+                </select>
+              </div>
+              <div class="row g-2 mb-3">
+                <div class="col-6">
+                  <label for="productPrice" class="form-label">Unit Price ($)</label>
+                  <input type="number" step="0.01" min="0" class="form-control" id="productPrice" placeholder="24.00" required />
+                </div>
+                <div class="col-6">
+                  <label for="productStock" class="form-label">Stock Qty</label>
+                  <input type="number" min="0" class="form-control" id="productStock" placeholder="20" required />
+                </div>
+              </div>
+              <div class="mb-3">
+                <label for="productThreshold" class="form-label">Low Stock Alert Threshold</label>
+                <input type="number" min="0" class="form-control" id="productThreshold" value="5" required />
+              </div>
+              <div class="d-flex gap-2">
+                <button type="submit" id="productSubmitBtn" class="btn btn-primary">Save Item</button>
+                <button type="button" id="productCancelBtn" class="btn btn-outline-secondary">Cancel</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-8">
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <div class="row g-2 mb-3 align-items-center">
+              <div class="col-md-4">
+                <select id="filterCategory" class="form-select">
+                  <option value="">All Categories</option>
+                </select>
+              </div>
+              <div class="col-md-5">
+                <input type="text" id="filterSearch" class="form-control" placeholder="Search name or SKU (e.g. CLT-HD-004)" />
+              </div>
+              <div class="col-md-3">
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" id="filterLowStock" />
+                  <label class="form-check-label" for="filterLowStock">Low Stock Only</label>
+                </div>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th>#</th>
+                    <th>Apparel Item</th>
+                    <th>SKU</th>
+                    <th>Category</th>
+                    <th>Price</th>
+                    <th>Stock</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="productsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/products.js"></script>
 </body>
 </html>

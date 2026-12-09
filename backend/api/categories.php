@@ -15,7 +15,17 @@ $method = $_SERVER["REQUEST_METHOD"];
 
 try {
     if ($method === "GET") {
-        $stmt = $pdo->query("SELECT id, name, description FROM categories ORDER BY id DESC");
+        $stmt = $pdo->query("
+            SELECT
+                c.id,
+                c.name,
+                c.description,
+                COUNT(p.id) AS product_count
+            FROM categories c
+            LEFT JOIN products p ON p.category_id = c.id
+            GROUP BY c.id, c.name, c.description
+            ORDER BY c.id DESC
+        ");
         $categories = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         echo json_encode([
@@ -47,14 +57,17 @@ try {
         $stmt = $pdo->prepare("INSERT INTO categories (name, description) VALUES (?, ?)");
         $stmt->execute([$name, $description !== "" ? $description : null]);
 
+        $newId = (int)$pdo->lastInsertId();
+
         http_response_code(201);
         echo json_encode([
             "success" => true,
             "message" => "Category created successfully.",
             "category" => [
-                "id" => (int)$pdo->lastInsertId(),
+                "id" => $newId,
                 "name" => $name,
-                "description" => $description !== "" ? $description : null
+                "description" => $description !== "" ? $description : null,
+                "product_count" => 0
             ]
         ]);
         exit;

@@ -1,344 +1,273 @@
-(function () {
-  // Sidebar drawer controls
-  const sidebar = document.getElementById("sidebar");
-  const overlay = document.getElementById("sidebarOverlay");
+const DEMO_CLOTHING_CATEGORIES = [
+  { id: 1, name: "T-Shirts" },
+  { id: 2, name: "Shirts" },
+  { id: 3, name: "Hoodies & Sweatshirts" },
+  { id: 4, name: "Jeans & Trousers" },
+];
 
-  document.getElementById("openSidebarBtn").addEventListener("click", function () {
-    sidebar.classList.add("open");
-    overlay.classList.add("show");
-  });
+const DEMO_CLOTHING_PRODUCTS = [
+  {
+    id: 1,
+    category_id: 1,
+    category_name: "T-Shirts",
+    name: "Oversized Cotton T-Shirt (L)",
+    sku: "CLT-TS-001",
+    unit_price: "24.00",
+    stock_quantity: 22,
+    low_stock_threshold: 6,
+    is_low_stock: 0,
+  },
+  {
+    id: 2,
+    category_id: 1,
+    category_name: "T-Shirts",
+    name: "Classic Crewneck Tee (M)",
+    sku: "CLT-TS-002",
+    unit_price: "18.00",
+    stock_quantity: 4,
+    low_stock_threshold: 5,
+    is_low_stock: 1,
+  },
+  {
+    id: 3,
+    category_id: 2,
+    category_name: "Shirts",
+    name: "Oxford Slim Fit Shirt (L)",
+    sku: "CLT-SH-003",
+    unit_price: "38.00",
+    stock_quantity: 14,
+    low_stock_threshold: 5,
+    is_low_stock: 0,
+  },
+  {
+    id: 4,
+    category_id: 3,
+    category_name: "Hoodies & Sweatshirts",
+    name: "Heavyweight Fleece Hoodie (XL)",
+    sku: "CLT-HD-004",
+    unit_price: "52.00",
+    stock_quantity: 3,
+    low_stock_threshold: 5,
+    is_low_stock: 1,
+  },
+  {
+    id: 5,
+    category_id: 4,
+    category_name: "Jeans & Trousers",
+    name: "Slim Tapered Denim Jeans (32)",
+    sku: "CLT-JN-005",
+    unit_price: "46.00",
+    stock_quantity: 16,
+    low_stock_threshold: 5,
+    is_low_stock: 0,
+  },
+];
 
-  function closeSidebar() {
-    sidebar.classList.remove("open");
-    overlay.classList.remove("show");
+let productsCache = [];
+let editingProductId = null;
+
+function escapeProdHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function setProdAlert(message, type = "info") {
+  const el = document.getElementById("productAlert");
+  if (!el) return;
+  if (!message) {
+    el.className = "alert d-none";
+    el.textContent = "";
+    return;
+  }
+  el.className = `alert alert-${type}`;
+  el.textContent = message;
+}
+
+function populateCategorySelects(categories) {
+  const formSelect = document.getElementById("productCategory");
+  const filterSelect = document.getElementById("filterCategory");
+  const optionsHtml = categories
+    .map((c) => `<option value="${Number(c.id)}">${escapeProdHtml(c.name)}</option>`)
+    .join("");
+
+  if (formSelect) {
+    formSelect.innerHTML = `<option value="">Select Category</option>${optionsHtml}`;
+  }
+  if (filterSelect) {
+    filterSelect.innerHTML = `<option value="">All Categories</option>${optionsHtml}`;
+  }
+}
+
+function renderProductsTable(list) {
+  const tbody = document.getElementById("productsTableBody");
+  if (!tbody) return;
+
+  if (!Array.isArray(list) || list.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">No apparel items found.</td></tr>';
+    return;
   }
 
-  document.getElementById("closeSidebarBtn").addEventListener("click", closeSidebar);
-  overlay.addEventListener("click", closeSidebar);
+  tbody.innerHTML = list
+    .map((p) => {
+      const id = Number(p.id);
+      const stock = Number(p.stock_quantity ?? 0);
+      const threshold = Number(p.low_stock_threshold ?? 5);
+      const isLow = stock <= threshold;
+      const statusBadge = isLow
+        ? '<span class="badge bg-warning text-dark">Low Stock</span>'
+        : '<span class="badge bg-success">In Stock</span>';
 
-  // User session display & sign out
+      return `
+        <tr>
+          <td>${id}</td>
+          <td class="fw-semibold">${escapeProdHtml(p.name)}</td>
+          <td><code>${escapeProdHtml(p.sku)}</code></td>
+          <td>${escapeProdHtml(p.category_name || "-")}</td>
+          <td>$${Number(p.unit_price ?? 0).toFixed(2)}</td>
+          <td>${stock}</td>
+          <td>${statusBadge}</td>
+          <td class="text-end">
+            <button type="button" class="btn btn-sm btn-outline-primary me-1" onclick="startEditProduct(${id})">Edit</button>
+            <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteProduct(${id})">Delete</button>
+          </td>
+        </tr>
+      `;
+    })
+    .join("");
+}
+
+function resetProductForm() {
+  editingProductId = null;
+  const form = document.getElementById("productForm");
+  if (form) form.reset();
+  const thresholdInput = document.getElementById("productThreshold");
+  if (thresholdInput) thresholdInput.value = "5";
+  const titleEl = document.getElementById("productFormTitle");
+  if (titleEl) titleEl.textContent = "Add Apparel Item";
+  const submitBtn = document.getElementById("productSubmitBtn");
+  if (submitBtn) submitBtn.textContent = "Save Item";
+}
+
+function startEditProduct(id) {
+  const prod = productsCache.find((p) => Number(p.id) === Number(id));
+  if (!prod) return;
+
+  editingProductId = Number(prod.id);
+  const nameInput = document.getElementById("productName");
+  const skuInput = document.getElementById("productSku");
+  const catSelect = document.getElementById("productCategory");
+  const priceInput = document.getElementById("productPrice");
+  const stockInput = document.getElementById("productStock");
+  const thresholdInput = document.getElementById("productThreshold");
+
+  if (nameInput) nameInput.value = prod.name || "";
+  if (skuInput) skuInput.value = prod.sku || "";
+  if (catSelect) catSelect.value = String(prod.category_id || "");
+  if (priceInput) priceInput.value = prod.unit_price ?? "";
+  if (stockInput) stockInput.value = prod.stock_quantity ?? 0;
+  if (thresholdInput) thresholdInput.value = prod.low_stock_threshold ?? 5;
+
+  const titleEl = document.getElementById("productFormTitle");
+  if (titleEl) titleEl.textContent = `Edit Item #${prod.id}`;
+  const submitBtn = document.getElementById("productSubmitBtn");
+  if (submitBtn) submitBtn.textContent = "Update Item";
+}
+
+async function loadProductCategories() {
   try {
-    const rawUser = localStorage.getItem("stockpilot_user");
-    if (rawUser) {
-      const user = JSON.parse(rawUser);
-      if (user && user.name) document.getElementById("userName").textContent = user.name;
-      if (user && user.role) document.getElementById("userRole").textContent = user.role;
+    const res = await apiGet("categories.php");
+    const cats = Array.isArray(res.categories) && res.categories.length > 0 ? res.categories : DEMO_CLOTHING_CATEGORIES;
+    populateCategorySelects(cats);
+  } catch (_) {
+    populateCategorySelects(DEMO_CLOTHING_CATEGORIES);
+  }
+}
+
+async function loadProducts() {
+  setProdAlert("");
+  const catId = document.getElementById("filterCategory")?.value || "";
+  const search = document.getElementById("filterSearch")?.value.trim() || "";
+  const lowStock = document.getElementById("filterLowStock")?.checked ? "1" : "";
+
+  const params = new URLSearchParams();
+  if (catId) params.set("category_id", catId);
+  if (search) params.set("search", search);
+  if (lowStock) params.set("low_stock", lowStock);
+
+  const query = params.toString() ? `products.php?${params.toString()}` : "products.php";
+
+  try {
+    const res = await apiGet(query);
+    productsCache = Array.isArray(res.products) ? res.products : [];
+    renderProductsTable(productsCache);
+  } catch (err) {
+    productsCache = [...DEMO_CLOTHING_PRODUCTS];
+    renderProductsTable(productsCache);
+    setProdAlert(`Showing preview apparel items (${err.message}).`, "warning");
+  }
+}
+
+async function deleteProduct(id) {
+  if (!confirm("Delete this apparel item?")) return;
+  setProdAlert("");
+  try {
+    await apiDelete(`products.php?id=${encodeURIComponent(id)}`);
+    setProdAlert("Product deleted.", "success");
+    if (Number(editingProductId) === Number(id)) {
+      resetProductForm();
     }
-  } catch (_) {}
-
-  document.getElementById("logoutBtn").addEventListener("click", function () {
-    localStorage.removeItem("stockpilot_user");
-    window.location.href = "index.html";
-  });
-
-  // State
-  let isPreviewMode = false;
-  let products = [];
-  let categories = [
-    { id: 1, name: "Electronics" },
-    { id: 2, name: "Stationery" },
-    { id: 3, name: "Groceries" },
-  ];
-
-  const DEMO_PRODUCTS = [
-    {
-      id: 1,
-      sku: "PRD-1001",
-      name: "Mechanical Keyboard",
-      category: "Electronics",
-      price: 79.00,
-      stock_qty: 18,
-      reorder_level: 5,
-      description: "Tactile wireless keyboard",
-    },
-    {
-      id: 2,
-      sku: "PRD-1002",
-      name: "USB-C Multiport Hub",
-      category: "Accessories",
-      price: 34.50,
-      stock_qty: 2,
-      reorder_level: 5,
-      description: "7-in-1 aluminum hub",
-    },
-    {
-      id: 3,
-      sku: "PRD-1003",
-      name: "Ergonomic Office Chair",
-      category: "Office",
-      price: 199.00,
-      stock_qty: 9,
-      reorder_level: 3,
-      description: "Mesh lumbar support",
-    },
-    {
-      id: 4,
-      sku: "PRD-1004",
-      name: "Wireless Mouse",
-      category: "Accessories",
-      price: 24.99,
-      stock_qty: 0,
-      reorder_level: 5,
-      description: "Silent click optical mouse",
-    },
-  ];
-
-  const tableBody = document.getElementById("productsTableBody");
-  const searchInput = document.getElementById("searchInput");
-  const categoryFilter = document.getElementById("categoryFilter");
-  const previewNotice = document.getElementById("previewNotice");
-
-  // Modal elements
-  const modal = document.getElementById("productModal");
-  const modalTitle = document.getElementById("modalTitle");
-  const productForm = document.getElementById("productForm");
-
-  function escapeHtml(str) {
-    return String(str || "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+    await loadProducts();
+  } catch (err) {
+    setProdAlert(err.message, "danger");
   }
+}
 
-  function formatPrice(val) {
-    return "$" + Number(val || 0).toLocaleString("en-US", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-  }
+document.addEventListener("DOMContentLoaded", async () => {
+  await loadProductCategories();
+  await loadProducts();
 
-  function populateCategorySelects() {
-    const currentFilter = categoryFilter.value;
-    categoryFilter.innerHTML =
-      '<option value="">All Categories</option>' +
-      categories
-        .map(function (c) {
-          return '<option value="' + escapeHtml(c.id) + '">' + escapeHtml(c.name) + "</option>";
-        })
-        .join("");
-    categoryFilter.value = currentFilter;
+  const form = document.getElementById("productForm");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      setProdAlert("");
 
-    const formCat = document.getElementById("productCategory");
-    formCat.innerHTML = categories
-      .map(function (c) {
-        return '<option value="' + escapeHtml(c.id) + '">' + escapeHtml(c.name) + "</option>";
-      })
-      .join("");
-  }
+      const payload = {
+        name: document.getElementById("productName")?.value.trim() || "",
+        sku: document.getElementById("productSku")?.value.trim() || "",
+        category_id: Number(document.getElementById("productCategory")?.value || 0),
+        unit_price: Number(document.getElementById("productPrice")?.value ?? -1),
+        stock_quantity: Number(document.getElementById("productStock")?.value ?? 0),
+        low_stock_threshold: Number(document.getElementById("productThreshold")?.value ?? 5),
+      };
 
-  function getStatusBadge(stockQty, reorderLevel) {
-    const qty = Number(stockQty ?? 0);
-    const threshold = Number(reorderLevel ?? 5);
-    if (qty <= 0) {
-      return '<span class="badge badge-danger">Out of Stock</span>';
-    }
-    if (qty <= threshold) {
-      return '<span class="badge badge-warning">Low Stock</span>';
-    }
-    return '<span class="badge badge-success">In Stock</span>';
-  }
-
-  function renderProducts() {
-    const q = searchInput.value.trim().toLowerCase();
-    const cat = categoryFilter.value;
-
-    const filtered = products.filter(function (item) {
-      const matchesQuery =
-        !q ||
-        String(item.name || "").toLowerCase().includes(q) ||
-        String(item.sku || "").toLowerCase().includes(q);
-      const matchesCategory = !cat || String(item.category_id || "") === String(cat);
-      return matchesQuery && matchesCategory;
-    });
-
-    if (!filtered.length) {
-      tableBody.innerHTML = '<tr><td colspan="7" class="empty-state">No matching products found.</td></tr>';
-      return;
-    }
-
-    tableBody.innerHTML = filtered
-      .map(function (item) {
-        const qty = Number(item.stock_quantity ?? item.stock_qty ?? item.stock ?? 0);
-        const price = item.unit_price ?? item.price ?? 0;
-        const threshold = item.low_stock_threshold ?? item.reorder_level ?? 5;
-        const catName = item.category_name || item.category || "General";
-        return (
-          "<tr>" +
-            "<td><strong>" + escapeHtml(item.sku) + "</strong></td>" +
-            "<td>" + escapeHtml(item.name) + "</td>" +
-            "<td>" + escapeHtml(catName) + "</td>" +
-            "<td>" + formatPrice(price) + "</td>" +
-            "<td>" + qty + "</td>" +
-            "<td>" + getStatusBadge(qty, threshold) + "</td>" +
-            "<td>" +
-              '<div class="action-group">' +
-                '<button type="button" class="btn btn-ghost btn-sm" data-action="edit" data-id="' + item.id + '">Edit</button>' +
-                '<button type="button" class="btn btn-danger-ghost btn-sm" data-action="delete" data-id="' + item.id + '">Delete</button>' +
-              "</div>" +
-            "</td>" +
-          "</tr>"
-        );
-      })
-      .join("");
-  }
-
-  function openModal(product) {
-    productForm.reset();
-    if (product) {
-      modalTitle.textContent = "Edit Product";
-      document.getElementById("productId").value = product.id;
-      document.getElementById("productName").value = product.name || "";
-      document.getElementById("productSku").value = product.sku || "";
-      document.getElementById("productCategory").value = String(product.category_id || (categories[0] && categories[0].id) || "");
-      document.getElementById("productPrice").value = product.unit_price ?? product.price ?? 0;
-      document.getElementById("productStock").value = product.stock_quantity ?? product.stock_qty ?? product.stock ?? 0;
-      document.getElementById("productReorder").value = product.low_stock_threshold ?? product.reorder_level ?? 5;
-      document.getElementById("productDescription").value = product.description || "";
-    } else {
-      modalTitle.textContent = "Add Product";
-      document.getElementById("productId").value = "";
-      document.getElementById("productReorder").value = 5;
-    }
-    modal.classList.add("open");
-  }
-
-  function closeModal() {
-    modal.classList.remove("open");
-  }
-
-  document.getElementById("addProductBtn").addEventListener("click", function () {
-    openModal(null);
-  });
-  document.getElementById("closeModalBtn").addEventListener("click", closeModal);
-  document.getElementById("cancelModalBtn").addEventListener("click", closeModal);
-  modal.addEventListener("click", function (e) {
-    if (e.target === modal) closeModal();
-  });
-
-  searchInput.addEventListener("input", renderProducts);
-  categoryFilter.addEventListener("change", renderProducts);
-
-  tableBody.addEventListener("click", async function (e) {
-    const btn = e.target.closest("button[data-action]");
-    if (!btn) return;
-    const action = btn.getAttribute("data-action");
-    const id = Number(btn.getAttribute("data-id"));
-    const item = products.find(function (p) {
-      return Number(p.id) === id;
-    });
-    if (!item) return;
-
-    if (action === "edit") {
-      openModal(item);
-    } else if (action === "delete") {
-      if (!confirm('Delete "' + item.name + '"?')) return;
-      if (!isPreviewMode) {
-        try {
-          await apiDelete("products.php?id=" + encodeURIComponent(id));
-        } catch (err) {
-          alert(err.message);
-          return;
-        }
+      if (!payload.name || !payload.sku || payload.category_id <= 0 || payload.unit_price < 0) {
+        setProdAlert("Please fill in item name, SKU, category, and a valid price.", "danger");
+        return;
       }
-      products = products.filter(function (p) {
-        return Number(p.id) !== id;
-      });
-      renderProducts();
-    }
-  });
 
-  productForm.addEventListener("submit", async function (e) {
-    e.preventDefault();
-    const idVal = document.getElementById("productId").value;
-    const categoryId = Number(document.getElementById("productCategory").value);
-    const payload = {
-      category_id: categoryId,
-      name: document.getElementById("productName").value.trim(),
-      sku: document.getElementById("productSku").value.trim(),
-      unit_price: Number(document.getElementById("productPrice").value),
-      stock_quantity: Number(document.getElementById("productStock").value),
-      low_stock_threshold: Number(document.getElementById("productReorder").value || 5),
-    };
-
-    if (
-      !payload.category_id ||
-      !payload.name ||
-      !payload.sku ||
-      Number.isNaN(payload.unit_price) ||
-      payload.unit_price < 0 ||
-      Number.isNaN(payload.stock_quantity)
-    ) {
-      alert("Please complete all required fields with valid values.");
-      return;
-    }
-
-    if (idVal) {
-      payload.id = Number(idVal);
-      if (!isPreviewMode) {
-        try {
-          await apiPut("products.php", payload);
-          await loadData();
-          closeModal();
-          return;
-        } catch (err) {
-          alert(err.message);
-          return;
-        }
-      }
-      products = products.map(function (p) {
-        return Number(p.id) === Number(idVal) ? Object.assign({}, p, payload) : p;
-      });
-    } else {
-      if (!isPreviewMode) {
-        try {
+      try {
+        if (editingProductId) {
+          await apiPut("products.php", { id: editingProductId, ...payload });
+          setProdAlert("Apparel item updated successfully.", "success");
+        } else {
           await apiPost("products.php", payload);
-          await loadData();
-          closeModal();
-          return;
-        } catch (err) {
-          alert(err.message);
-          return;
+          setProdAlert("Apparel item added successfully.", "success");
         }
-      } else {
-        payload.id = Date.now();
+        resetProductForm();
+        await loadProducts();
+      } catch (err) {
+        setProdAlert(err.message, "danger");
       }
-      products.unshift(payload);
-    }
-
-    closeModal();
-    renderProducts();
-  });
-
-  async function loadData() {
-    try {
-      const catRes = await apiGet("categories.php").catch(function () {
-        return null;
-      });
-      const rawCats = catRes && (catRes.categories || catRes.data || catRes);
-      if (Array.isArray(rawCats) && rawCats.length) {
-        categories = rawCats.map(function (c, idx) {
-          return typeof c === "string" ? { id: idx + 1, name: c } : c;
-        });
-      }
-    } catch (_) {}
-
-    populateCategorySelects();
-
-    try {
-      const res = await apiGet("products.php");
-      const list = Array.isArray(res) ? res : Array.isArray(res.products) ? res.products : Array.isArray(res.data) ? res.data : [];
-      products = list;
-      isPreviewMode = false;
-      previewNotice.classList.remove("show");
-    } catch (_) {
-      products = DEMO_PRODUCTS.slice();
-      isPreviewMode = true;
-      previewNotice.classList.add("show");
-    }
-
-    renderProducts();
+    });
   }
 
-  loadData();
-})();
+  document.getElementById("productCancelBtn")?.addEventListener("click", resetProductForm);
+  document.getElementById("filterCategory")?.addEventListener("change", loadProducts);
+  document.getElementById("filterSearch")?.addEventListener("input", loadProducts);
+  document.getElementById("filterLowStock")?.addEventListener("change", loadProducts);
+});

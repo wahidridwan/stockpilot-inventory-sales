@@ -3,143 +3,84 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>StockPilot — Categories</title>
-  <link rel="stylesheet" href="css/app.css?v=2" />
-  <link rel="stylesheet" href="css/categories.css?v=1" />
+  <title>Clothing Categories — StockPilot</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
 </head>
-<body>
-  <div class="app-layout">
-    <div id="sidebarOverlay" class="sidebar-overlay"></div>
-
-    <!-- Sidebar -->
-    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
-      <div class="sidebar-top">
-        <div class="brand">
-          <div class="brand-left">
-            <div class="brand-mark">SP</div>
-            <div>
-              <div class="brand-name">StockPilot</div>
-              <div class="brand-tag">Inventory &amp; Sales</div>
-            </div>
-          </div>
-          <button type="button" id="closeSidebarBtn" class="close-sidebar-btn" aria-label="Close menu">&times;</button>
-        </div>
-
-        <nav class="nav-links">
-          <a href="dashboard.html" class="nav-link">
-            <span class="nav-dot"></span>
-            <span>Dashboard</span>
-          </a>
-          <a href="products.html" class="nav-link">
-            <span class="nav-dot"></span>
-            <span>Products</span>
-          </a>
-          <a href="categories.html" class="nav-link active">
-            <span class="nav-dot"></span>
-            <span>Categories</span>
-          </a>
-          <a href="sales.html" class="nav-link">
-            <span class="nav-dot"></span>
-            <span>Sales / POS</span>
-          </a>
-        </nav>
+<body class="bg-light">
+  <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+    <div class="container">
+      <a class="navbar-brand fw-bold" href="index.html">StockPilot Apparel</a>
+      <div class="navbar-nav">
+        <a class="nav-link" href="index.html">Dashboard</a>
+        <a class="nav-link active" href="categories.html">Categories</a>
+        <a class="nav-link" href="products.html">Apparel Items</a>
+        <a class="nav-link" href="sales.html">POS Sales</a>
       </div>
-
-      <div class="sidebar-footer">
-        <div class="user-pill">
-          <div id="userName" class="user-pill-name">Admin User</div>
-          <div id="userRole" class="user-pill-role">Store Manager</div>
-        </div>
-        <button type="button" id="logoutBtn" class="logout-btn">Sign Out</button>
-      </div>
-    </aside>
-
-    <!-- Main Content -->
-    <main class="main-area">
-      <div class="container">
-        <header class="topbar">
-          <div class="topbar-left">
-            <button type="button" id="openSidebarBtn" class="menu-toggle" aria-label="Open menu">&#9776;</button>
-            <div>
-              <h1 class="page-title">Categories</h1>
-              <p class="page-subtitle">Organize products into structured groups for faster filtering</p>
-            </div>
-          </div>
-
-          <div class="topbar-actions">
-            <button type="button" id="addCategoryBtn" class="btn btn-primary">+ Add Category</button>
-          </div>
-        </header>
-
-        <div id="previewNotice" class="notice-bar">
-          Preview mode active: displaying sample categories until the backend API responds.
-        </div>
-
-        <section class="panel">
-          <div class="toolbar">
-            <input
-              type="search"
-              id="searchCategoryInput"
-              class="input-control search-input"
-              placeholder="Search categories..."
-              aria-label="Search categories"
-            />
-          </div>
-
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Category Name</th>
-                  <th>Description</th>
-                  <th>Products</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody id="categoriesTableBody">
-                <tr>
-                  <td colspan="4" class="empty-state">Loading categories...</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-      </div>
-    </main>
-  </div>
-
-  <!-- Add / Edit Category Modal -->
-  <div id="categoryModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="categoryModalTitle">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h2 id="categoryModalTitle" class="modal-title">Add Category</h2>
-        <button type="button" id="closeCategoryModalBtn" class="modal-close" aria-label="Close modal">&times;</button>
-      </div>
-
-      <form id="categoryForm" novalidate>
-        <div class="modal-body">
-          <input type="hidden" id="categoryId" />
-
-          <div class="form-field">
-            <label for="categoryName">Category Name *</label>
-            <input type="text" id="categoryName" class="input-control" placeholder="Electronics" required />
-          </div>
-
-          <div class="form-field">
-            <label for="categoryDescription">Description</label>
-            <textarea id="categoryDescription" class="textarea-control" placeholder="Optional category notes..."></textarea>
-          </div>
-        </div>
-
-        <div class="modal-footer">
-          <button type="button" id="cancelCategoryModalBtn" class="btn btn-ghost">Cancel</button>
-          <button type="submit" id="saveCategoryBtn" class="btn btn-primary">Save Category</button>
-        </div>
-      </form>
     </div>
-  </div>
+  </nav>
 
-  <script src="js/api.js?v=4"></script>
-  <script src="js/categories.js?v=1"></script>
+  <main class="container pb-5">
+    <div id="categoryAlert" class="alert d-none" role="alert"></div>
+
+    <div class="row g-4">
+      <div class="col-md-4">
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <h5 id="categoryFormTitle" class="card-title mb-3">Add Clothing Category</h5>
+            <form id="categoryForm">
+              <div class="mb-3">
+                <label for="categoryName" class="form-label">Category Name</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  id="categoryName"
+                  placeholder="e.g. T-Shirts, Shirts, Hoodies & Sweatshirts"
+                  required
+                />
+              </div>
+              <div class="mb-3">
+                <label for="categoryDescription" class="form-label">Description</label>
+                <textarea
+                  class="form-control"
+                  id="categoryDescription"
+                  rows="3"
+                  placeholder="e.g. Everyday cotton t-shirts, denim jeans, fleece hoodies"
+                ></textarea>
+              </div>
+              <div class="d-flex gap-2">
+                <button type="submit" id="categorySubmitBtn" class="btn btn-primary">Save Category</button>
+                <button type="button" id="categoryCancelBtn" class="btn btn-outline-secondary">Cancel</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-8">
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <h5 class="card-title mb-3">Clothing Categories</h5>
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th>#</th>
+                    <th>Category</th>
+                    <th>Description</th>
+                    <th>Items</th>
+                    <th class="text-end">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="categoriesTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/categories.js"></script>
 </body>
 </html>

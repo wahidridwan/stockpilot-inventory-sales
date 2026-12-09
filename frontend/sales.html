@@ -3,196 +3,71 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>StockPilot — Sales / POS</title>
-  <link rel="stylesheet" href="css/app.css?v=2" />
-  <link rel="stylesheet" href="css/sales.css?v=2" />
+  <title>Apparel POS Sales — StockPilot</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
 </head>
-<body>
-  <div class="app-layout">
-    <div id="sidebarOverlay" class="sidebar-overlay"></div>
-
-    <!-- Sidebar -->
-    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
-      <div class="sidebar-top">
-        <div class="brand">
-          <div class="brand-left">
-            <div class="brand-mark">SP</div>
-            <div>
-              <div class="brand-name">StockPilot</div>
-              <div class="brand-tag">Inventory &amp; Sales</div>
-            </div>
-          </div>
-          <button type="button" id="closeSidebarBtn" class="close-sidebar-btn" aria-label="Close menu">&times;</button>
-        </div>
-
-        <nav class="nav-links">
-          <a href="dashboard.html" class="nav-link">
-            <span class="nav-dot"></span>
-            <span>Dashboard</span>
-          </a>
-          <a href="products.html" class="nav-link">
-            <span class="nav-dot"></span>
-            <span>Products</span>
-          </a>
-          <a href="categories.html" class="nav-link">
-            <span class="nav-dot"></span>
-            <span>Categories</span>
-          </a>
-          <a href="sales.html" class="nav-link active">
-            <span class="nav-dot"></span>
-            <span>Sales / POS</span>
-          </a>
-          <a href="sales-history.html" class="nav-link">
-            <span class="nav-dot"></span>
-            <span>Sales History</span>
-          </a>
-        </nav>
-      </div>
-
-      <div class="sidebar-footer">
-        <div class="user-pill">
-          <div id="userName" class="user-pill-name">Admin User</div>
-          <div id="userRole" class="user-pill-role">admin</div>
-        </div>
-        <button type="button" id="logoutBtn" class="logout-btn">Sign Out</button>
-      </div>
-    </aside>
-
-    <!-- Main Content -->
-    <main class="main-area">
-      <div class="container">
-        <header class="topbar">
-          <div class="topbar-left">
-            <button type="button" id="openSidebarBtn" class="menu-toggle" aria-label="Open menu">&#9776;</button>
-            <div>
-              <h1 class="page-title">Point of Sale (POS)</h1>
-              <p class="page-subtitle">Select products, build customer bills, and deduct stock automatically</p>
-            </div>
-          </div>
-          <div class="topbar-actions">
-            <a href="sales-history.html" class="btn btn-ghost">Sales History &rarr;</a>
-          </div>
-        </header>
-
-        <div id="previewNotice" class="notice-bar">
-          Backend API unreachable. Preview mode active — start the PHP &amp; MySQL servers to save live sales.
-        </div>
-
-        <section class="pos-grid">
-          <!-- Product Catalog -->
-          <article class="panel">
-            <div class="pos-toolbar">
-              <input
-                type="search"
-                id="posSearchInput"
-                class="input-control pos-search"
-                placeholder="Search products by name or SKU..."
-                aria-label="Search products"
-              />
-              <select id="posCategoryFilter" class="select-control pos-category-select" aria-label="Filter by category">
-                <option value="">All Categories</option>
-              </select>
-            </div>
-            <div id="catalogList" class="catalog-list">
-              <div class="empty-state">Loading products...</div>
-            </div>
-          </article>
-
-          <!-- Cart & Billing Checkout -->
-          <aside class="panel" aria-label="Current Bill">
-            <div class="panel-header">
-              <h2 class="panel-title">Current Bill</h2>
-            </div>
-
-            <div class="cart-body">
-              <div class="customer-field">
-                <label for="customerName">Customer Name</label>
-                <input
-                  type="text"
-                  id="customerName"
-                  class="input-control"
-                  placeholder="Walk-in Customer"
-                />
-              </div>
-
-              <div id="cartItems" class="cart-items">
-                <div class="empty-state">Cart is empty. Select a product to start.</div>
-              </div>
-
-              <div class="summary-box">
-                <div class="summary-line">
-                  <span>Items</span>
-                  <span id="cartItemCount">0</span>
-                </div>
-                <div class="summary-line">
-                  <span>Subtotal</span>
-                  <span id="cartSubtotal">$0.00</span>
-                </div>
-                <div class="summary-line total">
-                  <span>Total Payable</span>
-                  <span id="cartTotal">$0.00</span>
-                </div>
-              </div>
-
-              <div class="cart-actions">
-                <button type="button" id="clearCartBtn" class="btn btn-ghost">Clear</button>
-                <button type="button" id="completeSaleBtn" class="btn btn-primary">Complete Sale</button>
-              </div>
-
-              <div id="checkoutFeedback" class="checkout-feedback" role="status"></div>
-            </div>
-          </aside>
-        </section>
-
-        <!-- Recent Sales -->
-        <section class="panel">
-          <div class="panel-header">
-            <h2 class="panel-title">Recent Sales</h2>
-            <a href="sales-history.html" class="btn btn-ghost btn-sm">View All</a>
-          </div>
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Invoice</th>
-                  <th>Customer</th>
-                  <th>Cashier</th>
-                  <th>Items</th>
-                  <th>Total</th>
-                  <th>Date</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody id="recentSalesBody">
-                <tr>
-                  <td colspan="7" class="empty-state">Loading recent sales...</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-      </div>
-    </main>
-  </div>
-
-  <!-- Invoice Receipt Modal -->
-  <div id="invoiceModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="invoiceModalTitle">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3 id="invoiceModalTitle" class="modal-title">Sale Invoice</h3>
-        <button type="button" id="closeInvoiceModal" class="modal-close" aria-label="Close modal">&times;</button>
-      </div>
-      <div id="invoiceModalBody" class="modal-body">
-        <div class="empty-state">Loading invoice details...</div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" id="printInvoiceBtn" class="btn btn-ghost">Print Receipt</button>
-        <button type="button" id="doneInvoiceBtn" class="btn btn-primary">Done</button>
+<body class="bg-light">
+  <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+    <div class="container">
+      <a class="navbar-brand fw-bold" href="index.html">StockPilot Apparel</a>
+      <div class="navbar-nav">
+        <a class="nav-link" href="index.html">Dashboard</a>
+        <a class="nav-link" href="categories.html">Categories</a>
+        <a class="nav-link" href="products.html">Apparel Items</a>
+        <a class="nav-link active" href="sales.html">POS Sales</a>
       </div>
     </div>
-  </div>
+  </nav>
 
-  <script src="js/api.js?v=4"></script>
-  <script src="js/sales.js?v=2"></script>
+  <main class="container pb-5">
+    <div id="salesAlert" class="alert d-none" role="alert"></div>
+
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <h5 class="card-title mb-3">Available Clothing Items</h5>
+            <div id="posProductsList" class="row"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <h5 class="card-title mb-3">Shopping Bag / Checkout</h5>
+            <div class="mb-3">
+              <label for="customerName" class="form-label">Customer Name (Optional)</label>
+              <input type="text" id="customerName" class="form-control" placeholder="e.g. Walk-in Customer" />
+            </div>
+
+            <div class="table-responsive mb-3">
+              <table class="table table-sm align-middle mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th>Item</th>
+                    <th>Qty</th>
+                    <th>Subtotal</th>
+                    <th class="text-end">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="cartTableBody"></tbody>
+              </table>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center border-top pt-3 mb-3">
+              <span class="fw-semibold fs-6">Total Amount</span>
+              <span id="cartTotalAmount" class="fw-bold fs-5">$0.00</span>
+            </div>
+
+            <button type="button" id="checkoutBtn" class="btn btn-success w-100">Complete Sale</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/sales.js"></script>
 </body>
 </html>
