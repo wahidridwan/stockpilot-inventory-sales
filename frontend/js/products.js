@@ -34,7 +34,11 @@
   // State
   let isPreviewMode = false;
   let products = [];
-  let categories = ["Electronics", "Accessories", "Office", "General"];
+  let categories = [
+    { id: 1, name: "Electronics" },
+    { id: 2, name: "Stationery" },
+    { id: 3, name: "Groceries" },
+  ];
 
   const DEMO_PRODUCTS = [
     {
@@ -110,7 +114,7 @@
       '<option value="">All Categories</option>' +
       categories
         .map(function (c) {
-          return '<option value="' + escapeHtml(c) + '">' + escapeHtml(c) + "</option>";
+          return '<option value="' + escapeHtml(c.id) + '">' + escapeHtml(c.name) + "</option>";
         })
         .join("");
     categoryFilter.value = currentFilter;
@@ -118,7 +122,7 @@
     const formCat = document.getElementById("productCategory");
     formCat.innerHTML = categories
       .map(function (c) {
-        return '<option value="' + escapeHtml(c) + '">' + escapeHtml(c) + "</option>";
+        return '<option value="' + escapeHtml(c.id) + '">' + escapeHtml(c.name) + "</option>";
       })
       .join("");
   }
@@ -144,7 +148,7 @@
         !q ||
         String(item.name || "").toLowerCase().includes(q) ||
         String(item.sku || "").toLowerCase().includes(q);
-      const matchesCategory = !cat || String(item.category || "") === cat;
+      const matchesCategory = !cat || String(item.category_id || "") === String(cat);
       return matchesQuery && matchesCategory;
     });
 
@@ -155,15 +159,18 @@
 
     tableBody.innerHTML = filtered
       .map(function (item) {
-        const qty = Number(item.stock_qty ?? item.stock ?? 0);
+        const qty = Number(item.stock_quantity ?? item.stock_qty ?? item.stock ?? 0);
+        const price = item.unit_price ?? item.price ?? 0;
+        const threshold = item.low_stock_threshold ?? item.reorder_level ?? 5;
+        const catName = item.category_name || item.category || "General";
         return (
           "<tr>" +
             "<td><strong>" + escapeHtml(item.sku) + "</strong></td>" +
             "<td>" + escapeHtml(item.name) + "</td>" +
-            "<td>" + escapeHtml(item.category || "General") + "</td>" +
-            "<td>" + formatPrice(item.price) + "</td>" +
+            "<td>" + escapeHtml(catName) + "</td>" +
+            "<td>" + formatPrice(price) + "</td>" +
             "<td>" + qty + "</td>" +
-            "<td>" + getStatusBadge(qty, item.reorder_level) + "</td>" +
+            "<td>" + getStatusBadge(qty, threshold) + "</td>" +
             "<td>" +
               '<div class="action-group">' +
                 '<button type="button" class="btn btn-ghost btn-sm" data-action="edit" data-id="' + item.id + '">Edit</button>' +
@@ -183,10 +190,10 @@
       document.getElementById("productId").value = product.id;
       document.getElementById("productName").value = product.name || "";
       document.getElementById("productSku").value = product.sku || "";
-      document.getElementById("productCategory").value = product.category || "General";
-      document.getElementById("productPrice").value = product.price ?? 0;
-      document.getElementById("productStock").value = product.stock_qty ?? product.stock ?? 0;
-      document.getElementById("productReorder").value = product.reorder_level ?? 5;
+      document.getElementById("productCategory").value = String(product.category_id || (categories[0] && categories[0].id) || "");
+      document.getElementById("productPrice").value = product.unit_price ?? product.price ?? 0;
+      document.getElementById("productStock").value = product.stock_quantity ?? product.stock_qty ?? product.stock ?? 0;
+      document.getElementById("productReorder").value = product.low_stock_threshold ?? product.reorder_level ?? 5;
       document.getElementById("productDescription").value = product.description || "";
     } else {
       modalTitle.textContent = "Add Product";
@@ -244,21 +251,23 @@
   productForm.addEventListener("submit", async function (e) {
     e.preventDefault();
     const idVal = document.getElementById("productId").value;
+    const categoryId = Number(document.getElementById("productCategory").value);
     const payload = {
+      category_id: categoryId,
       name: document.getElementById("productName").value.trim(),
       sku: document.getElementById("productSku").value.trim(),
-      category: document.getElementById("productCategory").value,
-      price: Number(document.getElementById("productPrice").value),
-      stock_qty: Number(document.getElementById("productStock").value),
-      reorder_level: Number(document.getElementById("productReorder").value || 5),
-      description: document.getElementById("productDescription").value.trim(),
+      unit_price: Number(document.getElementById("productPrice").value),
+      stock_quantity: Number(document.getElementById("productStock").value),
+      low_stock_threshold: Number(document.getElementById("productReorder").value || 5),
     };
 
     if (
+      !payload.category_id ||
       !payload.name ||
       !payload.sku ||
-      Number.isNaN(payload.price) ||
-      Number.isNaN(payload.stock_qty)
+      Number.isNaN(payload.unit_price) ||
+      payload.unit_price < 0 ||
+      Number.isNaN(payload.stock_quantity)
     ) {
       alert("Please complete all required fields with valid values.");
       return;
@@ -269,6 +278,9 @@
       if (!isPreviewMode) {
         try {
           await apiPut("products.php", payload);
+          await loadData();
+          closeModal();
+          return;
         } catch (err) {
           alert(err.message);
           return;
@@ -280,8 +292,10 @@
     } else {
       if (!isPreviewMode) {
         try {
-          const res = await apiPost("products.php", payload);
-          payload.id = (res && res.id) || (res.data && res.data.id) || Date.now();
+          await apiPost("products.php", payload);
+          await loadData();
+          closeModal();
+          return;
         } catch (err) {
           alert(err.message);
           return;
@@ -301,13 +315,11 @@
       const catRes = await apiGet("categories.php").catch(function () {
         return null;
       });
-      const rawCats = catRes && (catRes.data || catRes);
+      const rawCats = catRes && (catRes.categories || catRes.data || catRes);
       if (Array.isArray(rawCats) && rawCats.length) {
-        categories = rawCats
-          .map(function (c) {
-            return typeof c === "string" ? c : c.name;
-          })
-          .filter(Boolean);
+        categories = rawCats.map(function (c, idx) {
+          return typeof c === "string" ? { id: idx + 1, name: c } : c;
+        });
       }
     } catch (_) {}
 
@@ -315,7 +327,7 @@
 
     try {
       const res = await apiGet("products.php");
-      const list = Array.isArray(res) ? res : Array.isArray(res.data) ? res.data : [];
+      const list = Array.isArray(res) ? res : Array.isArray(res.products) ? res.products : Array.isArray(res.data) ? res.data : [];
       products = list;
       isPreviewMode = false;
       previewNotice.classList.remove("show");
