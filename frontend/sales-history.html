@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StockPilot — Sales History</title>
+  <link rel="stylesheet" href="css/app.css?v=2" />
+  <link rel="stylesheet" href="css/sales.css?v=2" />
+</head>
+<body>
+  <div class="app-layout">
+    <div id="sidebarOverlay" class="sidebar-overlay"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-top">
+        <div class="brand">
+          <div class="brand-left">
+            <div class="brand-mark">SP</div>
+            <div>
+              <div class="brand-name">StockPilot</div>
+              <div class="brand-tag">Inventory &amp; Sales</div>
+            </div>
+          </div>
+          <button type="button" id="closeSidebarBtn" class="close-sidebar-btn" aria-label="Close menu">&times;</button>
+        </div>
+
+        <nav class="nav-links">
+          <a href="dashboard.html" class="nav-link">
+            <span class="nav-dot"></span>
+            <span>Dashboard</span>
+          </a>
+          <a href="products.html" class="nav-link">
+            <span class="nav-dot"></span>
+            <span>Products</span>
+          </a>
+          <a href="categories.html" class="nav-link">
+            <span class="nav-dot"></span>
+            <span>Categories</span>
+          </a>
+          <a href="sales.html" class="nav-link">
+            <span class="nav-dot"></span>
+            <span>Sales / POS</span>
+          </a>
+          <a href="sales-history.html" class="nav-link active">
+            <span class="nav-dot"></span>
+            <span>Sales History</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="user-pill">
+          <div id="userName" class="user-pill-name">Admin User</div>
+          <div id="userRole" class="user-pill-role">admin</div>
+        </div>
+        <button type="button" id="logoutBtn" class="logout-btn">Sign Out</button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-area">
+      <div class="container">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button type="button" id="openSidebarBtn" class="menu-toggle" aria-label="Open menu">&#9776;</button>
+            <div>
+              <h1 class="page-title">Sales History</h1>
+              <p class="page-subtitle">Review completed invoices, inspect line items, and print receipts</p>
+            </div>
+          </div>
+          <div class="topbar-actions">
+            <a href="sales.html" class="btn btn-primary">+ New Sale (POS)</a>
+          </div>
+        </header>
+
+        <div id="historyNotice" class="notice-bar">
+          Unable to reach backend API. Start the PHP &amp; MySQL servers to view live sales history.
+        </div>
+
+        <!-- Summary KPIs -->
+        <section class="history-kpis" aria-label="Sales Summary">
+          <div class="kpi-card">
+            <div class="kpi-label">Total Invoices</div>
+            <div id="kpiTotalSales" class="kpi-value">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Total Revenue</div>
+            <div id="kpiTotalRevenue" class="kpi-value">$0.00</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Today's Revenue</div>
+            <div id="kpiTodayRevenue" class="kpi-value">$0.00</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Avg. Order Value</div>
+            <div id="kpiAvgOrder" class="kpi-value">$0.00</div>
+          </div>
+        </section>
+
+        <!-- Sales History Table -->
+        <section class="panel">
+          <div class="pos-toolbar">
+            <input
+              type="search"
+              id="historySearchInput"
+              class="input-control pos-search"
+              placeholder="Search by invoice #, customer, or cashier..."
+              aria-label="Search sales history"
+            />
+            <select id="historyDateFilter" class="select-control pos-category-select" aria-label="Filter by date">
+              <option value="all">All Time</option>
+              <option value="today">Today</option>
+              <option value="week">Last 7 Days</option>
+            </select>
+            <button type="button" id="refreshHistoryBtn" class="btn btn-ghost">Refresh</button>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Invoice</th>
+                  <th>Customer</th>
+                  <th>Cashier</th>
+                  <th>Line Items</th>
+                  <th>Total Amount</th>
+                  <th>Date &amp; Time</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="salesHistoryBody">
+                <tr>
+                  <td colspan="7" class="empty-state">Loading sales history...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Invoice Detail Modal -->
+  <div id="invoiceModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="invoiceModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="invoiceModalTitle" class="modal-title">Sale Invoice</h3>
+        <button type="button" id="closeInvoiceModal" class="modal-close" aria-label="Close modal">&times;</button>
+      </div>
+      <div id="invoiceModalBody" class="modal-body">
+        <div class="empty-state">Loading invoice details...</div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="printInvoiceBtn" class="btn btn-ghost">Print Invoice</button>
+        <button type="button" id="doneInvoiceBtn" class="btn btn-primary">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/api.js?v=4"></script>
+  <script src="js/sales-history.js?v=1"></script>
+</body>
+</html>
