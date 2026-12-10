@@ -100,7 +100,7 @@
     <div class="card shadow-sm">
       <div class="card-body">
         <div class="row g-2 mb-3">
-          <div class="col-md-6">
+          <div class="col-md-5">
             <input
               type="search"
               id="historySearchInput"
@@ -109,7 +109,7 @@
               aria-label="Search sales history"
             />
           </div>
-          <div class="col-md-4">
+          <div class="col-md-3">
             <select id="historyDateFilter" class="form-select" aria-label="Filter by date">
               <option value="all">All Time</option>
               <option value="today">Today</option>
@@ -118,6 +118,9 @@
           </div>
           <div class="col-md-2 d-grid">
             <button type="button" id="refreshHistoryBtn" class="btn btn-outline-secondary">Refresh</button>
+          </div>
+          <div class="col-md-2 d-grid">
+            <button type="button" id="exportCsvBtn" class="btn btn-outline-success">Export CSV</button>
           </div>
         </div>
 

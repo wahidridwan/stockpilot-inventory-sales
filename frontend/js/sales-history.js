@@ -1,5 +1,6 @@
 (function () {
   let allSales = [];
+  let filteredSales = [];
 
   const searchInput = document.getElementById("historySearchInput");
   const dateFilter = document.getElementById("historyDateFilter");
@@ -71,7 +72,7 @@
     const range = dateFilter.value;
     const now = new Date();
 
-    const filtered = allSales.filter(function (sale) {
+    filteredSales = allSales.filter(function (sale) {
       const invoiceCode = formatInvoiceCode(sale.id).toLowerCase();
       const matchesSearch =
         !q ||
@@ -90,15 +91,15 @@
       return matchesSearch && matchesDate;
     });
 
-    updateKpis(filtered);
+    updateKpis(filteredSales);
 
-    if (!filtered.length) {
+    if (!filteredSales.length) {
       salesHistoryBody.innerHTML =
         '<tr><td colspan="7" class="text-center text-muted py-4">No sales match your current filter.</td></tr>';
       return;
     }
 
-    salesHistoryBody.innerHTML = filtered
+    salesHistoryBody.innerHTML = filteredSales
       .map(function (sale) {
         return (
           "<tr>" +
@@ -177,9 +178,43 @@
     viewSaleInvoice(Number(btn.getAttribute("data-view-sale")));
   });
 
+  function escapeCsv(val) {
+    const str = String(val == null ? "" : val);
+    return '"' + str.replace(/"/g, '""') + '"';
+  }
+
+  function exportFilteredSalesCsv() {
+    if (!filteredSales.length) {
+      alert("No sales records to export.");
+      return;
+    }
+    const headers = ["Invoice", "Customer", "Cashier", "Line Items", "Total Amount", "Date"];
+    const rows = filteredSales.map(function (s) {
+      return [
+        escapeCsv(formatInvoiceCode(s.id)),
+        escapeCsv(s.customer_name || "Walk-in Customer"),
+        escapeCsv(s.created_by_name || "Staff"),
+        Number(s.total_items || 0),
+        Number(s.total_amount || 0).toFixed(2),
+        escapeCsv(s.created_at || ""),
+      ].join(",");
+    });
+    const csvContent = [headers.join(",")].concat(rows).join("\r\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "stockpilot-sales-history.csv";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }
+
   searchInput.addEventListener("input", renderHistory);
   dateFilter.addEventListener("change", renderHistory);
   document.getElementById("refreshHistoryBtn").addEventListener("click", loadSalesHistory);
+  document.getElementById("exportCsvBtn").addEventListener("click", exportFilteredSalesCsv);
   document.getElementById("printInvoiceBtn").addEventListener("click", function () {
     window.print();
   });
