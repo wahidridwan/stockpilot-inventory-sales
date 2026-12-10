@@ -1,42 +1,13 @@
 (function () {
-  const sidebar = document.getElementById("sidebar");
-  const overlay = document.getElementById("sidebarOverlay");
-
-  document.getElementById("openSidebarBtn").addEventListener("click", function () {
-    sidebar.classList.add("open");
-    overlay.classList.add("show");
-  });
-
-  function closeSidebar() {
-    sidebar.classList.remove("open");
-    overlay.classList.remove("show");
-  }
-
-  document.getElementById("closeSidebarBtn").addEventListener("click", closeSidebar);
-  overlay.addEventListener("click", closeSidebar);
-
-  try {
-    const rawUser = localStorage.getItem("stockpilot_user");
-    if (rawUser) {
-      const user = JSON.parse(rawUser);
-      if (user && user.name) document.getElementById("userName").textContent = user.name;
-      if (user && user.role) document.getElementById("userRole").textContent = user.role;
-    }
-  } catch (_) {}
-
-  document.getElementById("logoutBtn").addEventListener("click", function () {
-    localStorage.removeItem("stockpilot_user");
-    window.location.href = "index.html";
-  });
-
   let allSales = [];
 
   const searchInput = document.getElementById("historySearchInput");
   const dateFilter = document.getElementById("historyDateFilter");
   const salesHistoryBody = document.getElementById("salesHistoryBody");
-  const historyNotice = document.getElementById("historyNotice");
+  const historyAlert = document.getElementById("historyAlert");
 
-  const invoiceModal = document.getElementById("invoiceModal");
+  const invoiceModalEl = document.getElementById("invoiceModal");
+  const invoiceModal = new bootstrap.Modal(invoiceModalEl);
   const invoiceModalTitle = document.getElementById("invoiceModalTitle");
   const invoiceModalBody = document.getElementById("invoiceModalBody");
 
@@ -123,7 +94,7 @@
 
     if (!filtered.length) {
       salesHistoryBody.innerHTML =
-        '<tr><td colspan="7" class="empty-state">No sales match your current filter.</td></tr>';
+        '<tr><td colspan="7" class="text-center text-muted py-4">No sales match your current filter.</td></tr>';
       return;
     }
 
@@ -137,14 +108,14 @@
             "<td>" + Number(sale.total_items || 0) + "</td>" +
             "<td><strong>" + formatMoney(sale.total_amount) + "</strong></td>" +
             "<td>" + escapeHtml(sale.created_at || "-") + "</td>" +
-            '<td><button type="button" class="btn btn-ghost btn-sm" data-view-sale="' + sale.id + '">View Invoice</button></td>' +
+            '<td class="text-end"><button type="button" class="btn btn-outline-primary btn-sm" data-view-sale="' + sale.id + '">View Invoice</button></td>' +
           "</tr>"
         );
       })
       .join("");
   }
 
-  function openInvoiceModal(sale) {
+  function renderInvoiceModal(sale) {
     invoiceModalTitle.textContent = "Invoice " + formatInvoiceCode(sale.id);
     const items = Array.isArray(sale.items) ? sale.items : [];
 
@@ -153,7 +124,7 @@
           .map(function (it) {
             return (
               "<tr>" +
-                "<td>" + escapeHtml(it.product_name) + '<div class="catalog-sku">' + escapeHtml(it.sku) + "</div></td>" +
+                "<td><strong>" + escapeHtml(it.product_name) + '</strong><div class="text-muted small">' + escapeHtml(it.sku) + "</div></td>" +
                 "<td>" + Number(it.quantity) + "</td>" +
                 "<td>" + formatMoney(it.unit_price) + "</td>" +
                 "<td><strong>" + formatMoney(it.subtotal) + "</strong></td>" +
@@ -161,47 +132,42 @@
             );
           })
           .join("")
-      : '<tr><td colspan="4" class="empty-state">No line items found.</td></tr>';
+      : '<tr><td colspan="4" class="text-center text-muted py-3">No line items found.</td></tr>';
 
     invoiceModalBody.innerHTML =
-      '<div class="invoice-meta">' +
-        '<div><span class="invoice-meta-label">Customer</span><strong>' + escapeHtml(sale.customer_name || "Walk-in Customer") + "</strong></div>" +
-        '<div><span class="invoice-meta-label">Cashier</span><strong>' + escapeHtml(sale.created_by_name || "Staff") + "</strong></div>" +
-        '<div><span class="invoice-meta-label">Invoice ID</span><strong>' + escapeHtml(formatInvoiceCode(sale.id)) + "</strong></div>" +
-        '<div><span class="invoice-meta-label">Date &amp; Time</span><strong>' + escapeHtml(sale.created_at || "-") + "</strong></div>" +
+      '<div class="row g-2 bg-light border rounded p-3 mb-3">' +
+        '<div class="col-6"><div class="text-muted small">Customer</div><strong>' + escapeHtml(sale.customer_name || "Walk-in Customer") + "</strong></div>" +
+        '<div class="col-6"><div class="text-muted small">Cashier</div><strong>' + escapeHtml(sale.created_by_name || "Staff") + "</strong></div>" +
+        '<div class="col-6"><div class="text-muted small">Invoice ID</div><strong>' + escapeHtml(formatInvoiceCode(sale.id)) + "</strong></div>" +
+        '<div class="col-6"><div class="text-muted small">Date &amp; Time</div><strong>' + escapeHtml(sale.created_at || "-") + "</strong></div>" +
       "</div>" +
-      '<div class="table-wrap">' +
-        '<table class="data-table">' +
-          "<thead><tr><th>Product</th><th>Qty</th><th>Unit Price</th><th>Subtotal</th></tr></thead>" +
+      '<div class="table-responsive">' +
+        '<table class="table table-sm align-middle mb-0">' +
+          '<thead class="table-light"><tr><th>Product</th><th>Qty</th><th>Unit Price</th><th>Subtotal</th></tr></thead>' +
           "<tbody>" + rowsHtml + "</tbody>" +
         "</table>" +
       "</div>" +
-      '<div class="invoice-total-row">' +
+      '<div class="d-flex justify-content-end align-items-center gap-3 border-top pt-3 mt-3 fs-5 fw-bold">' +
         "<span>Grand Total:</span>" +
         "<span>" + formatMoney(sale.total_amount) + "</span>" +
       "</div>";
-
-    invoiceModal.classList.add("open");
-  }
-
-  function closeInvoiceModal() {
-    invoiceModal.classList.remove("open");
   }
 
   async function viewSaleInvoice(saleId) {
     invoiceModalTitle.textContent = "Invoice " + formatInvoiceCode(saleId);
-    invoiceModalBody.innerHTML = '<div class="empty-state">Loading invoice details...</div>';
-    invoiceModal.classList.add("open");
+    invoiceModalBody.innerHTML = '<div class="text-center text-muted py-3">Loading invoice details...</div>';
+    invoiceModal.show();
 
     try {
       const res = await apiGet("sales.php?id=" + encodeURIComponent(saleId));
       if (res && res.sale) {
-        openInvoiceModal(res.sale);
+        renderInvoiceModal(res.sale);
       } else {
-        invoiceModalBody.innerHTML = '<div class="empty-state">Invoice not found.</div>';
+        invoiceModalBody.innerHTML = '<div class="text-center text-muted py-3">Invoice not found.</div>';
       }
     } catch (err) {
-      invoiceModalBody.innerHTML = '<div class="empty-state">Failed to load invoice: ' + escapeHtml(err.message) + "</div>";
+      invoiceModalBody.innerHTML =
+        '<div class="alert alert-danger mb-0">Failed to load invoice: ' + escapeHtml(err.message) + "</div>";
     }
   }
 
@@ -214,24 +180,18 @@
   searchInput.addEventListener("input", renderHistory);
   dateFilter.addEventListener("change", renderHistory);
   document.getElementById("refreshHistoryBtn").addEventListener("click", loadSalesHistory);
-
-  document.getElementById("closeInvoiceModal").addEventListener("click", closeInvoiceModal);
-  document.getElementById("doneInvoiceBtn").addEventListener("click", closeInvoiceModal);
   document.getElementById("printInvoiceBtn").addEventListener("click", function () {
     window.print();
-  });
-  invoiceModal.addEventListener("click", function (e) {
-    if (e.target === invoiceModal) closeInvoiceModal();
   });
 
   async function loadSalesHistory() {
     try {
       const res = await apiGet("sales.php");
       allSales = Array.isArray(res.sales) ? res.sales : [];
-      historyNotice.classList.remove("show");
+      historyAlert.classList.add("d-none");
     } catch (_) {
       allSales = [];
-      historyNotice.classList.add("show");
+      historyAlert.classList.remove("d-none");
     }
     renderHistory();
   }
