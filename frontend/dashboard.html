@@ -4,163 +4,194 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>StockPilot — Dashboard</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/app.css" />
 </head>
-<body class="bg-light">
-  <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
-    <div class="container-fluid px-4">
-      <a class="navbar-brand fw-bold" href="./dashboard.html">StockPilot Apparel</a>
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
-        <span class="navbar-toggler-icon"></span>
-      </button>
-      <div class="collapse navbar-collapse" id="mainNav">
-        <ul class="navbar-nav ms-auto gap-2">
-          <li class="nav-item">
-            <a class="nav-link active fw-semibold" href="./dashboard.html">Dashboard</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="./categories.html">Categories</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="./products.html">Apparel Items</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="./sales.html">POS Sales</a>
-          </li>
-          <li class="nav-item ms-lg-2">
-            <button type="button" class="btn btn-outline-light btn-sm mt-1 mt-lg-0" id="logoutBtn">Logout</button>
-          </li>
-        </ul>
+<body class="app-body">
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <div class="app-layout">
+    <aside class="sidebar" id="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-top">
+        <div class="brand">
+          <div class="brand-left">
+            <div class="brand-mark">SP</div>
+            <div>
+              <div class="brand-name">StockPilot</div>
+              <div class="brand-tag">Apparel POS &amp; Stock</div>
+            </div>
+          </div>
+          <button type="button" class="close-sidebar-btn" id="closeSidebarBtn" aria-label="Close menu">&times;</button>
+        </div>
+
+        <nav class="nav-links">
+          <a class="nav-link active" href="./dashboard.html">
+            <span class="nav-dot"></span>
+            <span>Dashboard</span>
+          </a>
+          <a class="nav-link" href="./categories.html">
+            <span class="nav-dot"></span>
+            <span>Categories</span>
+          </a>
+          <a class="nav-link" href="./products.html">
+            <span class="nav-dot"></span>
+            <span>Apparel Items</span>
+          </a>
+          <a class="nav-link" href="./sales.html">
+            <span class="nav-dot"></span>
+            <span>POS Sales</span>
+          </a>
+          <a class="nav-link" href="./sales-history.html">
+            <span class="nav-dot"></span>
+            <span>Sales History</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="user-pill">
+          <div class="user-pill-name" id="sidebarUserName">Workspace User</div>
+          <div class="user-pill-role" id="sidebarUserRole">Staff</div>
+        </div>
+        <button type="button" class="logout-btn" id="logoutBtn">Logout</button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <div class="container">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button type="button" class="menu-toggle" id="menuToggleBtn" aria-label="Open menu">&#9776;</button>
+            <div>
+              <h1 class="page-title">Dashboard</h1>
+              <p class="page-subtitle">
+                Overview of your clothing inventory and sales performance
+                <span class="user-inline-badge" id="userBadge"></span>
+              </p>
+            </div>
+          </div>
+          <div class="topbar-actions">
+            <a href="./products.html" class="btn btn-ghost">+ Add Product</a>
+            <a href="./sales.html" class="btn btn-primary">New Sale</a>
+          </div>
+        </header>
+
+        <div class="notice-banner hidden" id="previewNotice" role="alert">
+          Preview mode active: displaying sample clothing store metrics until the backend API responds.
+        </div>
+
+        <section class="kpi-grid" aria-label="Key Metrics">
+          <article class="kpi-card">
+            <div class="kpi-label">Total Products</div>
+            <div class="kpi-value" id="totalProducts">0</div>
+            <div class="kpi-meta" id="totalCategoriesMeta">Across 0 categories</div>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-label">Total Stock Units</div>
+            <div class="kpi-value" id="totalStock">0</div>
+            <div class="kpi-meta" id="inventoryValueMeta">Available in inventory</div>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-label">Total Revenue</div>
+            <div class="kpi-value" id="totalRevenue">$0.00</div>
+            <div class="kpi-meta" id="totalSalesMeta">0 completed sales</div>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-label">Low Stock Items</div>
+            <div class="kpi-value text-warning" id="lowStockCount">0</div>
+            <div class="kpi-meta">Threshold &le; 5 units</div>
+          </article>
+        </section>
+
+        <section class="dashboard-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title">Recent Sales</h2>
+              <a href="./sales.html" class="panel-link">View All &rarr;</a>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Sale #</th>
+                    <th>Customer</th>
+                    <th>Staff</th>
+                    <th>Total</th>
+                    <th>Date</th>
+                  </tr>
+                </thead>
+                <tbody id="recentSalesBody">
+                  <tr>
+                    <td colspan="5" class="empty-state">Loading recent sales...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title">Low Stock Alerts</h2>
+              <a href="./products.html" class="panel-link">Manage Stock &rarr;</a>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th>Stock</th>
+                  </tr>
+                </thead>
+                <tbody id="lowStockBody">
+                  <tr>
+                    <td colspan="2" class="empty-state">Loading stock alerts...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
       </div>
     </div>
-  </nav>
+  </div>
 
-  <main class="container-fluid px-4 py-4">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-      <div>
-        <h1 class="h3 fw-bold mb-1">Dashboard</h1>
-        <p class="text-muted mb-0">
-          Overview of your clothing inventory and sales performance
-          <span class="ms-2 small text-secondary" id="userBadge"></span>
-        </p>
-      </div>
-      <div class="d-flex gap-2">
-        <a href="./products.html" class="btn btn-outline-primary">+ Add Product</a>
-        <a href="./sales.html" class="btn btn-primary">New Sale</a>
-      </div>
-    </div>
-
-    <div class="alert alert-warning d-none mb-4" id="previewNotice" role="alert">
-      Preview mode active: displaying sample clothing store metrics until the backend API responds.
-    </div>
-
-    <div class="row g-3 mb-4">
-      <div class="col-12 col-sm-6 col-xl-3">
-        <div class="card border-0 shadow-sm h-100">
-          <div class="card-body">
-            <div class="text-muted small fw-semibold">Total Products</div>
-            <div class="fs-2 fw-bold my-1" id="totalProducts">0</div>
-            <div class="text-muted small" id="totalCategoriesMeta">Across 0 categories</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="col-12 col-sm-6 col-xl-3">
-        <div class="card border-0 shadow-sm h-100">
-          <div class="card-body">
-            <div class="text-muted small fw-semibold">Total Stock Units</div>
-            <div class="fs-2 fw-bold my-1" id="totalStock">0</div>
-            <div class="text-muted small" id="inventoryValueMeta">Available in inventory</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="col-12 col-sm-6 col-xl-3">
-        <div class="card border-0 shadow-sm h-100">
-          <div class="card-body">
-            <div class="text-muted small fw-semibold">Total Revenue</div>
-            <div class="fs-2 fw-bold my-1" id="totalRevenue">$0.00</div>
-            <div class="text-muted small" id="totalSalesMeta">0 completed sales</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="col-12 col-sm-6 col-xl-3">
-        <div class="card border-0 shadow-sm h-100">
-          <div class="card-body">
-            <div class="text-muted small fw-semibold">Low Stock Items</div>
-            <div class="fs-2 fw-bold text-warning my-1" id="lowStockCount">0</div>
-            <div class="text-muted small">Threshold &le; 5 units</div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="row g-4">
-      <div class="col-12 col-lg-7">
-        <div class="card border-0 shadow-sm">
-          <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
-            <h2 class="h6 fw-bold mb-0">Recent Sales</h2>
-            <a href="./sales.html" class="text-decoration-none small fw-semibold">View All &rarr;</a>
-          </div>
-          <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-              <thead class="table-light">
-                <tr>
-                  <th>Sale #</th>
-                  <th>Customer</th>
-                  <th>Staff</th>
-                  <th>Total</th>
-                  <th>Date</th>
-                </tr>
-              </thead>
-              <tbody id="recentSalesBody">
-                <tr>
-                  <td colspan="5" class="text-center text-muted py-4">Loading recent sales...</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <div class="col-12 col-lg-5">
-        <div class="card border-0 shadow-sm">
-          <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
-            <h2 class="h6 fw-bold mb-0">Low Stock Alerts</h2>
-            <a href="./products.html" class="text-decoration-none small fw-semibold">Manage Stock &rarr;</a>
-          </div>
-          <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-              <thead class="table-light">
-                <tr>
-                  <th>Product</th>
-                  <th>Stock</th>
-                </tr>
-              </thead>
-              <tbody id="lowStockBody">
-                <tr>
-                  <td colspan="2" class="text-center text-muted py-4">Loading stock alerts...</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </div>
-  </main>
-
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="./js/api.js"></script>
   <script>
     (function () {
+      const sidebar = document.getElementById("sidebar");
+      const sidebarOverlay = document.getElementById("sidebarOverlay");
+      const menuToggleBtn = document.getElementById("menuToggleBtn");
+      const closeSidebarBtn = document.getElementById("closeSidebarBtn");
+
+      function openSidebar() {
+        if (sidebar) sidebar.classList.add("open");
+        if (sidebarOverlay) sidebarOverlay.classList.add("show");
+      }
+
+      function closeSidebar() {
+        if (sidebar) sidebar.classList.remove("open");
+        if (sidebarOverlay) sidebarOverlay.classList.remove("show");
+      }
+
+      if (menuToggleBtn) menuToggleBtn.addEventListener("click", openSidebar);
+      if (closeSidebarBtn) closeSidebarBtn.addEventListener("click", closeSidebar);
+      if (sidebarOverlay) sidebarOverlay.addEventListener("click", closeSidebar);
+
       try {
         const rawUser = localStorage.getItem("stockpilot_user");
         if (rawUser) {
           const user = JSON.parse(rawUser);
           const badge = document.getElementById("userBadge");
-          if (badge && user && (user.name || user.role)) {
-            badge.textContent = "— " + (user.name || "") + (user.role ? " (" + user.role + ")" : "");
+          const sideName = document.getElementById("sidebarUserName");
+          const sideRole = document.getElementById("sidebarUserRole");
+          if (user) {
+            if (sideName && user.name) sideName.textContent = user.name;
+            if (sideRole && user.role) sideRole.textContent = String(user.role).replace(/_/g, " ");
+            if (badge && (user.name || user.role)) {
+              badge.textContent = "— " + (user.name || "") + (user.role ? " (" + user.role + ")" : "");
+            }
           }
         }
       } catch (_) {}
@@ -247,7 +278,7 @@
 
         const salesBody = document.getElementById("recentSalesBody");
         if (!recentSales.length) {
-          salesBody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">No recent sales recorded yet.</td></tr>';
+          salesBody.innerHTML = '<tr><td colspan="5" class="empty-state">No recent sales recorded yet.</td></tr>';
         } else {
           salesBody.innerHTML = recentSales
             .slice(0, 5)
@@ -259,11 +290,11 @@
               const dateStr = s.created_at || "";
               return (
                 "<tr>" +
-                  "<td class='fw-semibold'>" + escapeHtml(saleNo) + "</td>" +
+                  "<td class='cell-strong'>" + escapeHtml(saleNo) + "</td>" +
                   "<td>" + escapeHtml(customer) + "</td>" +
-                  "<td><span class='badge bg-secondary'>" + escapeHtml(staff) + "</span></td>" +
-                  "<td class='fw-semibold'>" + formatCurrency(total) + "</td>" +
-                  "<td class='small text-muted'>" + escapeHtml(dateStr) + "</td>" +
+                  "<td><span class='badge badge-neutral'>" + escapeHtml(staff) + "</span></td>" +
+                  "<td class='cell-strong'>" + formatCurrency(total) + "</td>" +
+                  "<td class='cell-muted'>" + escapeHtml(dateStr) + "</td>" +
                 "</tr>"
               );
             })
@@ -272,7 +303,7 @@
 
         const lowBody = document.getElementById("lowStockBody");
         if (!lowStockItems.length) {
-          lowBody.innerHTML = '<tr><td colspan="2" class="text-center text-muted py-4">All clothing items are well stocked.</td></tr>';
+          lowBody.innerHTML = '<tr><td colspan="2" class="empty-state">All clothing items are well stocked.</td></tr>';
         } else {
           lowBody.innerHTML = lowStockItems
             .slice(0, 6)
@@ -285,10 +316,10 @@
               return (
                 "<tr>" +
                   "<td>" +
-                    "<div class='fw-semibold'>" + escapeHtml(name) + "</div>" +
-                    (metaParts ? '<div class="small text-muted">' + escapeHtml(metaParts) + "</div>" : "") +
+                    "<div class='cell-strong'>" + escapeHtml(name) + "</div>" +
+                    (metaParts ? '<div class="cell-sub">' + escapeHtml(metaParts) + "</div>" : "") +
                   "</td>" +
-                  '<td><span class="badge bg-warning text-dark">' + escapeHtml(qty) + " left</span></td>" +
+                  '<td><span class="badge badge-warning">' + escapeHtml(qty) + " left</span></td>" +
                 "</tr>"
               );
             })
@@ -317,7 +348,7 @@
           }
 
           if (payload && (payload.summary || payload.recent_sales || payload.low_stock_products)) {
-            if (notice) notice.classList.add("d-none");
+            if (notice) notice.classList.add("hidden");
             renderDashboard(payload);
             return;
           }
@@ -325,7 +356,7 @@
           console.warn("Dashboard API fallback to preview:", err);
         }
 
-        if (notice) notice.classList.remove("d-none");
+        if (notice) notice.classList.remove("hidden");
         renderDashboard(DEMO_DASHBOARD);
       }
 

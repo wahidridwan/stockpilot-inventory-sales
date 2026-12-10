@@ -79,12 +79,19 @@ function setProdAlert(message, type = "info") {
   const el = document.getElementById("productAlert");
   if (!el) return;
   if (!message) {
-    el.className = "alert d-none";
+    el.className = "alert-banner hidden";
     el.textContent = "";
     return;
   }
-  el.className = `alert alert-${type}`;
+  el.className = `alert-banner alert-${type}`;
   el.textContent = message;
+}
+
+function updateProductBadge(count) {
+  const badge = document.getElementById("productCountBadge");
+  if (!badge) return;
+  const n = Number(count || 0);
+  badge.textContent = `${n} ${n === 1 ? "item" : "items"}`;
 }
 
 function populateCategorySelects(categories) {
@@ -106,33 +113,38 @@ function renderProductsTable(list) {
   const tbody = document.getElementById("productsTableBody");
   if (!tbody) return;
 
-  if (!Array.isArray(list) || list.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">No apparel items found.</td></tr>';
+  const safeList = Array.isArray(list) ? list : [];
+  updateProductBadge(safeList.length);
+
+  if (safeList.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="8" class="empty-state">No apparel items found.</td></tr>';
     return;
   }
 
-  tbody.innerHTML = list
+  tbody.innerHTML = safeList
     .map((p) => {
       const id = Number(p.id);
       const stock = Number(p.stock_quantity ?? 0);
       const threshold = Number(p.low_stock_threshold ?? 5);
       const isLow = stock <= threshold;
       const statusBadge = isLow
-        ? '<span class="badge bg-warning text-dark">Low Stock</span>'
-        : '<span class="badge bg-success">In Stock</span>';
+        ? '<span class="badge badge-warning">Low Stock</span>'
+        : '<span class="badge badge-success">In Stock</span>';
 
       return `
         <tr>
-          <td>${id}</td>
-          <td class="fw-semibold">${escapeProdHtml(p.name)}</td>
-          <td><code>${escapeProdHtml(p.sku)}</code></td>
-          <td>${escapeProdHtml(p.category_name || "-")}</td>
-          <td>$${Number(p.unit_price ?? 0).toFixed(2)}</td>
-          <td>${stock}</td>
+          <td class="cell-muted">${id}</td>
+          <td class="cell-strong">${escapeProdHtml(p.name)}</td>
+          <td><code class="sku-code">${escapeProdHtml(p.sku)}</code></td>
+          <td class="cell-muted">${escapeProdHtml(p.category_name || "-")}</td>
+          <td class="cell-strong">$${Number(p.unit_price ?? 0).toFixed(2)}</td>
+          <td class="cell-strong">${stock}</td>
           <td>${statusBadge}</td>
           <td class="text-end">
-            <button type="button" class="btn btn-sm btn-outline-primary me-1" onclick="startEditProduct(${id})">Edit</button>
-            <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteProduct(${id})">Delete</button>
+            <div class="action-group">
+              <button type="button" class="btn btn-sm btn-ghost" onclick="startEditProduct(${id})">Edit</button>
+              <button type="button" class="btn btn-sm btn-danger-ghost" onclick="deleteProduct(${id})">Delete</button>
+            </div>
           </td>
         </tr>
       `;
@@ -175,6 +187,7 @@ function startEditProduct(id) {
   if (titleEl) titleEl.textContent = `Edit Item #${prod.id}`;
   const submitBtn = document.getElementById("productSubmitBtn");
   if (submitBtn) submitBtn.textContent = "Update Item";
+  if (nameInput) nameInput.focus();
 }
 
 async function loadProductCategories() {
@@ -227,6 +240,46 @@ async function deleteProduct(id) {
 }
 
 document.addEventListener("DOMContentLoaded", async () => {
+  const sidebar = document.getElementById("sidebar");
+  const sidebarOverlay = document.getElementById("sidebarOverlay");
+  const menuToggleBtn = document.getElementById("menuToggleBtn");
+  const closeSidebarBtn = document.getElementById("closeSidebarBtn");
+
+  function openSidebar() {
+    if (sidebar) sidebar.classList.add("open");
+    if (sidebarOverlay) sidebarOverlay.classList.add("show");
+  }
+
+  function closeSidebar() {
+    if (sidebar) sidebar.classList.remove("open");
+    if (sidebarOverlay) sidebarOverlay.classList.remove("show");
+  }
+
+  if (menuToggleBtn) menuToggleBtn.addEventListener("click", openSidebar);
+  if (closeSidebarBtn) closeSidebarBtn.addEventListener("click", closeSidebar);
+  if (sidebarOverlay) sidebarOverlay.addEventListener("click", closeSidebar);
+
+  try {
+    const rawUser = localStorage.getItem("stockpilot_user");
+    if (rawUser) {
+      const user = JSON.parse(rawUser);
+      const sideName = document.getElementById("sidebarUserName");
+      const sideRole = document.getElementById("sidebarUserRole");
+      if (user) {
+        if (sideName && user.name) sideName.textContent = user.name;
+        if (sideRole && user.role) sideRole.textContent = String(user.role).replace(/_/g, " ");
+      }
+    }
+  } catch (_) {}
+
+  const logoutBtn = document.getElementById("logoutBtn");
+  if (logoutBtn) {
+    logoutBtn.addEventListener("click", () => {
+      localStorage.removeItem("stockpilot_user");
+      window.location.replace("./index.html");
+    });
+  }
+
   await loadProductCategories();
   await loadProducts();
 

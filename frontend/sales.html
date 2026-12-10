@@ -4,70 +4,146 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Apparel POS Sales — StockPilot</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/app.css" />
+  <link rel="stylesheet" href="./css/sales.css" />
 </head>
-<body class="bg-light">
-  <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
-    <div class="container">
-      <a class="navbar-brand fw-bold" href="index.html">StockPilot Apparel</a>
-      <div class="navbar-nav">
-        <a class="nav-link" href="index.html">Dashboard</a>
-        <a class="nav-link" href="categories.html">Categories</a>
-        <a class="nav-link" href="products.html">Apparel Items</a>
-        <a class="nav-link active" href="sales.html">POS Sales</a>
+<body class="app-body">
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <div class="app-layout">
+    <aside class="sidebar" id="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-top">
+        <div class="brand">
+          <div class="brand-left">
+            <div class="brand-mark">SP</div>
+            <div>
+              <div class="brand-name">StockPilot</div>
+              <div class="brand-tag">Apparel POS &amp; Stock</div>
+            </div>
+          </div>
+          <button type="button" class="close-sidebar-btn" id="closeSidebarBtn" aria-label="Close menu">&times;</button>
+        </div>
+
+        <nav class="nav-links">
+          <a class="nav-link" href="./dashboard.html">
+            <span class="nav-dot"></span>
+            <span>Dashboard</span>
+          </a>
+          <a class="nav-link" href="./categories.html">
+            <span class="nav-dot"></span>
+            <span>Categories</span>
+          </a>
+          <a class="nav-link" href="./products.html">
+            <span class="nav-dot"></span>
+            <span>Apparel Items</span>
+          </a>
+          <a class="nav-link active" href="./sales.html">
+            <span class="nav-dot"></span>
+            <span>POS Sales</span>
+          </a>
+          <a class="nav-link" href="./sales-history.html">
+            <span class="nav-dot"></span>
+            <span>Sales History</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="user-pill">
+          <div class="user-pill-name" id="sidebarUserName">Workspace User</div>
+          <div class="user-pill-role" id="sidebarUserRole">Staff</div>
+        </div>
+        <button type="button" class="logout-btn" id="logoutBtn">Logout</button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <div class="container">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button type="button" class="menu-toggle" id="menuToggleBtn" aria-label="Open menu">&#9776;</button>
+            <div>
+              <h1 class="page-title">Apparel POS Sales</h1>
+              <p class="page-subtitle">Select clothing items, manage shopping bag quantities, and complete sales</p>
+            </div>
+          </div>
+          <div class="topbar-actions">
+            <a href="./sales-history.html" class="btn btn-ghost">Sales History</a>
+            <a href="./products.html" class="btn btn-primary">Manage Items</a>
+          </div>
+        </header>
+
+        <div id="salesAlert" class="alert-banner hidden" role="alert"></div>
+
+        <section class="pos-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title">Available Clothing Items</h2>
+              <span class="panel-count" id="posItemCountBadge">0 items</span>
+            </div>
+
+            <div class="pos-toolbar">
+              <input
+                type="search"
+                id="posSearchInput"
+                class="input-control pos-search"
+                placeholder="Search item name or SKU..."
+                aria-label="Search clothing items"
+              />
+              <select id="posCategoryFilter" class="select-control pos-category-select" aria-label="Filter by category">
+                <option value="">All Categories</option>
+              </select>
+            </div>
+
+            <div id="posProductsList" class="catalog-list">
+              <p class="empty-state">Loading clothing items...</p>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title">Shopping Bag / Checkout</h2>
+              <span class="panel-count" id="bagCountBadge">0 pcs</span>
+            </div>
+
+            <div class="cart-body">
+              <div class="customer-field">
+                <label for="customerName">Customer Name (Optional)</label>
+                <input type="text" id="customerName" class="input-control" placeholder="e.g. Walk-in Customer" />
+              </div>
+
+              <div class="table-wrap">
+                <table class="data-table cart-table">
+                  <thead>
+                    <tr>
+                      <th>Item</th>
+                      <th>Qty</th>
+                      <th>Subtotal</th>
+                      <th class="text-end">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="cartTableBody"></tbody>
+                </table>
+              </div>
+
+              <div class="summary-box">
+                <div class="summary-line total">
+                  <span>Total Amount</span>
+                  <span id="cartTotalAmount">$0.00</span>
+                </div>
+              </div>
+
+              <div class="cart-actions">
+                <button type="button" id="checkoutBtn" class="btn btn-primary">Complete Sale</button>
+              </div>
+            </div>
+          </div>
+        </section>
       </div>
     </div>
-  </nav>
+  </div>
 
-  <main class="container pb-5">
-    <div id="salesAlert" class="alert d-none" role="alert"></div>
-
-    <div class="row g-4">
-      <div class="col-lg-7">
-        <div class="card shadow-sm">
-          <div class="card-body">
-            <h5 class="card-title mb-3">Available Clothing Items</h5>
-            <div id="posProductsList" class="row"></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="col-lg-5">
-        <div class="card shadow-sm">
-          <div class="card-body">
-            <h5 class="card-title mb-3">Shopping Bag / Checkout</h5>
-            <div class="mb-3">
-              <label for="customerName" class="form-label">Customer Name (Optional)</label>
-              <input type="text" id="customerName" class="form-control" placeholder="e.g. Walk-in Customer" />
-            </div>
-
-            <div class="table-responsive mb-3">
-              <table class="table table-sm align-middle mb-0">
-                <thead class="table-light">
-                  <tr>
-                    <th>Item</th>
-                    <th>Qty</th>
-                    <th>Subtotal</th>
-                    <th class="text-end">Action</th>
-                  </tr>
-                </thead>
-                <tbody id="cartTableBody"></tbody>
-              </table>
-            </div>
-
-            <div class="d-flex justify-content-between align-items-center border-top pt-3 mb-3">
-              <span class="fw-semibold fs-6">Total Amount</span>
-              <span id="cartTotalAmount" class="fw-bold fs-5">$0.00</span>
-            </div>
-
-            <button type="button" id="checkoutBtn" class="btn btn-success w-100">Complete Sale</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </main>
-
-  <script src="js/api.js"></script>
-  <script src="js/sales.js"></script>
+  <script src="./js/api.js"></script>
+  <script src="./js/sales.js"></script>
 </body>
 </html>

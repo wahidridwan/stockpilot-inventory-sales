@@ -4,65 +4,132 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Clothing Categories — StockPilot</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/app.css" />
+  <link rel="stylesheet" href="./css/categories.css" />
 </head>
-<body class="bg-light">
-  <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
-    <div class="container">
-      <a class="navbar-brand fw-bold" href="index.html">StockPilot Apparel</a>
-      <div class="navbar-nav">
-        <a class="nav-link" href="index.html">Dashboard</a>
-        <a class="nav-link active" href="categories.html">Categories</a>
-        <a class="nav-link" href="products.html">Apparel Items</a>
-        <a class="nav-link" href="sales.html">POS Sales</a>
-      </div>
-    </div>
-  </nav>
+<body class="app-body">
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
-  <main class="container pb-5">
-    <div id="categoryAlert" class="alert d-none" role="alert"></div>
-
-    <div class="row g-4">
-      <div class="col-md-4">
-        <div class="card shadow-sm">
-          <div class="card-body">
-            <h5 id="categoryFormTitle" class="card-title mb-3">Add Clothing Category</h5>
-            <form id="categoryForm">
-              <div class="mb-3">
-                <label for="categoryName" class="form-label">Category Name</label>
-                <input
-                  type="text"
-                  class="form-control"
-                  id="categoryName"
-                  placeholder="e.g. T-Shirts, Shirts, Hoodies & Sweatshirts"
-                  required
-                />
-              </div>
-              <div class="mb-3">
-                <label for="categoryDescription" class="form-label">Description</label>
-                <textarea
-                  class="form-control"
-                  id="categoryDescription"
-                  rows="3"
-                  placeholder="e.g. Everyday cotton t-shirts, denim jeans, fleece hoodies"
-                ></textarea>
-              </div>
-              <div class="d-flex gap-2">
-                <button type="submit" id="categorySubmitBtn" class="btn btn-primary">Save Category</button>
-                <button type="button" id="categoryCancelBtn" class="btn btn-outline-secondary">Cancel</button>
-              </div>
-            </form>
+  <div class="app-layout">
+    <aside class="sidebar" id="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-top">
+        <div class="brand">
+          <div class="brand-left">
+            <div class="brand-mark">SP</div>
+            <div>
+              <div class="brand-name">StockPilot</div>
+              <div class="brand-tag">Apparel POS &amp; Stock</div>
+            </div>
           </div>
+          <button type="button" class="close-sidebar-btn" id="closeSidebarBtn" aria-label="Close menu">&times;</button>
         </div>
+
+        <nav class="nav-links">
+          <a class="nav-link" href="./dashboard.html">
+            <span class="nav-dot"></span>
+            <span>Dashboard</span>
+          </a>
+          <a class="nav-link active" href="./categories.html">
+            <span class="nav-dot"></span>
+            <span>Categories</span>
+          </a>
+          <a class="nav-link" href="./products.html">
+            <span class="nav-dot"></span>
+            <span>Apparel Items</span>
+          </a>
+          <a class="nav-link" href="./sales.html">
+            <span class="nav-dot"></span>
+            <span>POS Sales</span>
+          </a>
+          <a class="nav-link" href="./sales-history.html">
+            <span class="nav-dot"></span>
+            <span>Sales History</span>
+          </a>
+        </nav>
       </div>
 
-      <div class="col-md-8">
-        <div class="card shadow-sm">
-          <div class="card-body">
-            <h5 class="card-title mb-3">Clothing Categories</h5>
-            <div class="table-responsive">
-              <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
+      <div class="sidebar-footer">
+        <div class="user-pill">
+          <div class="user-pill-name" id="sidebarUserName">Workspace User</div>
+          <div class="user-pill-role" id="sidebarUserRole">Staff</div>
+        </div>
+        <button type="button" class="logout-btn" id="logoutBtn">Logout</button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <div class="container">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button type="button" class="menu-toggle" id="menuToggleBtn" aria-label="Open menu">&#9776;</button>
+            <div>
+              <h1 class="page-title">Clothing Categories</h1>
+              <p class="page-subtitle">Organize apparel lines, garments, and stock groupings</p>
+            </div>
+          </div>
+          <div class="topbar-actions">
+            <a href="./products.html" class="btn btn-ghost">Apparel Items</a>
+            <a href="./sales.html" class="btn btn-primary">New Sale</a>
+          </div>
+        </header>
+
+        <div id="categoryAlert" class="alert-banner hidden" role="alert"></div>
+
+        <section class="categories-layout">
+          <div class="panel category-form-panel">
+            <div class="panel-header">
+              <h2 id="categoryFormTitle" class="panel-title">Add Clothing Category</h2>
+            </div>
+            <div class="panel-body">
+              <form id="categoryForm">
+                <div class="form-field">
+                  <label for="categoryName">Category Name</label>
+                  <input
+                    type="text"
+                    class="input-control"
+                    id="categoryName"
+                    placeholder="e.g. T-Shirts, Shirts, Hoodies & Sweatshirts"
+                    required
+                  />
+                </div>
+
+                <div class="form-field">
+                  <label for="categoryDescription">Description</label>
+                  <textarea
+                    class="textarea-control"
+                    id="categoryDescription"
+                    rows="3"
+                    placeholder="e.g. Everyday cotton t-shirts, denim jeans, fleece hoodies"
+                  ></textarea>
+                </div>
+
+                <div class="form-actions">
+                  <button type="submit" id="categorySubmitBtn" class="btn btn-primary">Save Category</button>
+                  <button type="button" id="categoryCancelBtn" class="btn btn-ghost">Cancel</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title">Clothing Categories</h2>
+              <span class="panel-count" id="categoryCountBadge">0 items</span>
+            </div>
+
+            <div class="toolbar">
+              <input
+                type="search"
+                id="categorySearchInput"
+                class="input-control search-input"
+                placeholder="Search categories or description..."
+                aria-label="Search categories"
+              />
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
                   <tr>
                     <th>#</th>
                     <th>Category</th>
@@ -71,16 +138,20 @@
                     <th class="text-end">Actions</th>
                   </tr>
                 </thead>
-                <tbody id="categoriesTableBody"></tbody>
+                <tbody id="categoriesTableBody">
+                  <tr>
+                    <td colspan="5" class="empty-state">Loading categories...</td>
+                  </tr>
+                </tbody>
               </table>
             </div>
           </div>
-        </div>
+        </section>
       </div>
     </div>
-  </main>
+  </div>
 
-  <script src="js/api.js"></script>
-  <script src="js/categories.js"></script>
+  <script src="./js/api.js"></script>
+  <script src="./js/categories.js"></script>
 </body>
 </html>

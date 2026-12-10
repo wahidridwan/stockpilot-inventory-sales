@@ -5,169 +5,50 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>StockPilot — Sign In</title>
   <script>
-    // আগে থেকেই লগইন করা থাকলে সরাসরি ড্যাশবোর্ডে পাঠিয়ে দেবে
     if (localStorage.getItem("stockpilot_user")) {
       window.location.replace("./dashboard.html");
     }
   </script>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-      color: #0f172a;
-    }
-    .auth-card {
-      width: 100%;
-      max-width: 400px;
-      background: #ffffff;
-      border-radius: 14px;
-      padding: 28px;
-      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.3);
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 20px;
-    }
-    .brand-badge {
-      width: 42px;
-      height: 42px;
-      border-radius: 10px;
-      background: #2563eb;
-      color: #fff;
-      font-weight: 700;
-      display: grid;
-      place-items: center;
-      font-size: 1rem;
-    }
-    .brand h1 { font-size: 1.35rem; font-weight: 700; }
-    .brand p { font-size: 0.82rem; color: #64748b; }
-    .tabs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      background: #f1f5f9;
-      padding: 4px;
-      border-radius: 10px;
-      margin-bottom: 18px;
-    }
-    .tab-btn {
-      padding: 8px;
-      border: none;
-      border-radius: 8px;
-      background: transparent;
-      font-weight: 600;
-      font-size: 0.88rem;
-      color: #475569;
-      cursor: pointer;
-    }
-    .tab-btn.active {
-      background: #ffffff;
-      color: #0f172a;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-    }
-    .field { margin-bottom: 14px; }
-    .field label {
-      display: block;
-      font-size: 0.84rem;
-      font-weight: 600;
-      color: #334155;
-      margin-bottom: 6px;
-    }
-    .field input,
-    .field select {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      font-size: 0.92rem;
-      background: #fff;
-      color: #0f172a;
-    }
-    .field input:focus,
-    .field select:focus {
-      outline: none;
-      border-color: #2563eb;
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
-    }
-    .submit-btn {
-      width: 100%;
-      padding: 10px 14px;
-      border: none;
-      border-radius: 8px;
-      background: #2563eb;
-      color: #fff;
-      font-weight: 600;
-      font-size: 0.92rem;
-      cursor: pointer;
-    }
-    .submit-btn:hover { background: #1d4ed8; }
-    .submit-btn:disabled { opacity: 0.7; cursor: not-allowed; }
-    .msg {
-      margin-top: 12px;
-      font-size: 0.84rem;
-      min-height: 18px;
-      color: #dc2626;
-    }
-    .msg.success { color: #16a34a; }
-    .footer-link {
-      display: block;
-      margin-top: 16px;
-      text-align: center;
-      font-size: 0.88rem;
-      font-weight: 600;
-      color: #2563eb;
-      text-decoration: none;
-    }
-    .footer-link:hover { text-decoration: underline; }
-    .hidden { display: none; }
-  </style>
+  <link rel="stylesheet" href="./css/style.css" />
 </head>
-<body>
-  <div class="auth-card">
-    <div class="brand">
-      <div class="brand-badge">SP</div>
+<body class="auth-page">
+  <main class="auth-card" aria-label="Authentication">
+    <div class="auth-header">
+      <div class="brand-mark">SP</div>
       <div>
-        <h1>StockPilot</h1>
-        <p>Inventory &amp; Sales Management</p>
+        <h1 class="auth-title">StockPilot</h1>
+        <p class="auth-subtitle">Inventory &amp; Sales Management</p>
       </div>
     </div>
 
-    <div class="tabs">
-      <button type="button" class="tab-btn active" id="loginTab">Login</button>
-      <button type="button" class="tab-btn" id="registerTab">Register</button>
+    <div class="auth-tabs" role="tablist">
+      <button type="button" class="tab-btn active" id="loginTab" role="tab" aria-selected="true">Login</button>
+      <button type="button" class="tab-btn" id="registerTab" role="tab" aria-selected="false">Register</button>
     </div>
 
     <form id="loginForm" autocomplete="on">
-      <div class="field">
+      <div class="form-group">
         <label for="loginEmail">Email</label>
         <input type="email" id="loginEmail" name="email" autocomplete="email" placeholder="you@example.com" required />
       </div>
-      <div class="field">
+      <div class="form-group">
         <label for="loginPass">Password</label>
         <input type="password" id="loginPass" name="password" autocomplete="current-password" placeholder="••••••••" required />
       </div>
-      <button type="submit" class="submit-btn" id="loginBtn">Continue</button>
-      <div class="msg" id="authMsg"></div>
+      <button type="submit" class="btn btn-primary btn-block" id="loginBtn">Continue</button>
+      <div class="msg" id="authMsg" role="status" aria-live="polite"></div>
     </form>
 
     <form id="registerForm" class="hidden" autocomplete="on">
-      <div class="field">
+      <div class="form-group">
         <label for="regName">Full Name</label>
         <input type="text" id="regName" name="name" autocomplete="name" placeholder="Your name" required />
       </div>
-      <div class="field">
+      <div class="form-group">
         <label for="regEmail">Email</label>
         <input type="email" id="regEmail" name="email" autocomplete="email" placeholder="wahid@example.com" required />
       </div>
-      <div class="field">
+      <div class="form-group">
         <label for="regRole">Role</label>
         <select id="regRole" name="role">
           <option value="sales_staff" selected>Sales Staff</option>
@@ -175,16 +56,16 @@
           <option value="admin">Admin</option>
         </select>
       </div>
-      <div class="field">
+      <div class="form-group">
         <label for="regPass">Password</label>
         <input type="password" id="regPass" name="password" autocomplete="new-password" placeholder="Create password" required />
       </div>
-      <button type="submit" class="submit-btn" id="registerBtn">Create Account</button>
-      <div class="msg" id="regMsg"></div>
+      <button type="submit" class="btn btn-primary btn-block" id="registerBtn">Create Account</button>
+      <div class="msg" id="regMsg" role="status" aria-live="polite"></div>
     </form>
 
     <a href="./dashboard.html" class="footer-link">Preview Dashboard &rarr;</a>
-  </div>
+  </main>
 
   <script src="./js/api.js"></script>
   <script>
@@ -200,7 +81,9 @@
 
       loginTab.addEventListener("click", function () {
         loginTab.classList.add("active");
+        loginTab.setAttribute("aria-selected", "true");
         registerTab.classList.remove("active");
+        registerTab.setAttribute("aria-selected", "false");
         loginForm.classList.remove("hidden");
         registerForm.classList.add("hidden");
         authMsg.textContent = "";
@@ -208,7 +91,9 @@
 
       registerTab.addEventListener("click", function () {
         registerTab.classList.add("active");
+        registerTab.setAttribute("aria-selected", "true");
         loginTab.classList.remove("active");
+        loginTab.setAttribute("aria-selected", "false");
         registerForm.classList.remove("hidden");
         loginForm.classList.add("hidden");
         regMsg.textContent = "";

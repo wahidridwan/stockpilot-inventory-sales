@@ -1,0 +1,210 @@
+/* Sales History KPIs, notice banner, invoice modal, and print styles */
+.notice-bar {
+  display: none;
+  margin-bottom: 18px;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: var(--slate-100);
+  border: 1px solid var(--slate-300);
+  border-left: 3px solid var(--navy-900);
+  color: var(--slate-700);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.notice-bar.show {
+  display: block;
+}
+
+.history-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.history-kpis .kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+  box-shadow: var(--shadow-sm);
+}
+
+.history-kpis .kpi-label {
+  font-size: 12px;
+  color: var(--slate-500);
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.history-kpis .kpi-value {
+  font-size: clamp(20px, 2.2vw, 24px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--navy-950);
+}
+
+.invoice-code {
+  font-weight: 700;
+  color: var(--navy-950);
+}
+
+.invoice-amount {
+  font-weight: 700;
+  color: var(--navy-900);
+}
+
+.invoice-sku {
+  font-size: 11.5px;
+  color: var(--slate-500);
+  margin-top: 2px;
+}
+
+/* Invoice / Receipt Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(11, 25, 44, 0.5);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  z-index: 200;
+}
+
+.modal-backdrop.open {
+  display: flex;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 620px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-md);
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px 20px;
+  background: var(--slate-50);
+  border-bottom: 1px solid var(--border);
+}
+
+.modal-title {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--navy-950);
+}
+
+.modal-close {
+  background: var(--surface);
+  border: 1px solid var(--slate-300);
+  color: var(--slate-700);
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.modal-close:hover {
+  background: var(--slate-100);
+  color: var(--navy-950);
+}
+
+.modal-body {
+  padding: 18px 20px;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.invoice-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  background: var(--slate-50);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font-size: 13px;
+}
+
+.invoice-meta-label {
+  color: var(--slate-500);
+  font-size: 11.5px;
+  font-weight: 600;
+  display: block;
+  margin-bottom: 2px;
+}
+
+.invoice-meta strong {
+  color: var(--navy-950);
+}
+
+.invoice-total-row {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 14px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--slate-300);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--navy-950);
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 20px;
+  background: var(--slate-50);
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 900px) {
+  .history-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .history-kpis,
+  .invoice-meta {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .modal-backdrop.open,
+  .modal-backdrop.open * {
+    visibility: visible;
+  }
+  .modal-backdrop.open {
+    position: static;
+    background: #ffffff;
+    padding: 0;
+  }
+  .modal-card {
+    box-shadow: none;
+    border: none;
+    color: #000000;
+    background: #ffffff;
+  }
+  .modal-footer,
+  .modal-close {
+    display: none;
+  }
+}

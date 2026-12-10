@@ -21,41 +21,68 @@ function setCatAlert(message, type = "info") {
   const el = document.getElementById("categoryAlert");
   if (!el) return;
   if (!message) {
-    el.className = "alert d-none";
+    el.className = "alert-banner hidden";
     el.textContent = "";
     return;
   }
-  el.className = `alert alert-${type}`;
+  el.className = `alert-banner alert-${type}`;
   el.textContent = message;
+}
+
+function updateCategoryBadge(count) {
+  const badge = document.getElementById("categoryCountBadge");
+  if (!badge) return;
+  const n = Number(count || 0);
+  badge.textContent = `${n} ${n === 1 ? "category" : "categories"}`;
 }
 
 function renderCategoriesTable(list) {
   const tbody = document.getElementById("categoriesTableBody");
   if (!tbody) return;
 
-  if (!Array.isArray(list) || list.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">No clothing categories found.</td></tr>';
+  const safeList = Array.isArray(list) ? list : [];
+  updateCategoryBadge(safeList.length);
+
+  if (safeList.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" class="empty-state">No clothing categories found.</td></tr>';
     return;
   }
 
-  tbody.innerHTML = list
+  tbody.innerHTML = safeList
     .map((cat) => {
       const id = Number(cat.id);
       const count = Number(cat.product_count ?? 0);
       return `
         <tr>
-          <td>${id}</td>
-          <td class="fw-semibold">${escapeCatHtml(cat.name)}</td>
-          <td>${escapeCatHtml(cat.description || "-")}</td>
-          <td><span class="badge bg-secondary">${count}</span></td>
+          <td class="cell-muted">${id}</td>
+          <td class="cell-strong">${escapeCatHtml(cat.name)}</td>
+          <td class="cell-muted">${escapeCatHtml(cat.description || "-")}</td>
+          <td><span class="badge badge-neutral">${count}</span></td>
           <td class="text-end">
-            <button type="button" class="btn btn-sm btn-outline-primary me-1" onclick="startEditCategory(${id})">Edit</button>
-            <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteCategory(${id})">Delete</button>
+            <div class="action-group">
+              <button type="button" class="btn btn-sm btn-ghost" onclick="startEditCategory(${id})">Edit</button>
+              <button type="button" class="btn btn-sm btn-danger-ghost" onclick="deleteCategory(${id})">Delete</button>
+            </div>
           </td>
         </tr>
       `;
     })
     .join("");
+}
+
+function filterCategories() {
+  const input = document.getElementById("categorySearchInput");
+  const query = input ? input.value.trim().toLowerCase() : "";
+  if (!query) {
+    renderCategoriesTable(categoriesCache);
+    return;
+  }
+  const filtered = categoriesCache.filter((cat) => {
+    const name = String(cat.name || "").toLowerCase();
+    const desc = String(cat.description || "").toLowerCase();
+    return name.includes(query) || desc.includes(query);
+  });
+  renderCategoriesTable(filtered);
 }
 
 function resetCategoryForm() {
@@ -82,6 +109,7 @@ function startEditCategory(id) {
   if (titleEl) titleEl.textContent = `Edit Category #${cat.id}`;
   const submitBtn = document.getElementById("categorySubmitBtn");
   if (submitBtn) submitBtn.textContent = "Update Category";
+  if (nameInput) nameInput.focus();
 }
 
 async function loadCategories() {
@@ -89,10 +117,10 @@ async function loadCategories() {
   try {
     const res = await apiGet("categories.php");
     categoriesCache = Array.isArray(res.categories) ? res.categories : [];
-    renderCategoriesTable(categoriesCache);
+    filterCategories();
   } catch (err) {
     categoriesCache = [...DEMO_CATEGORIES];
-    renderCategoriesTable(categoriesCache);
+    filterCategories();
     setCatAlert(`Showing preview categories (${err.message}).`, "warning");
   }
 }
@@ -113,6 +141,51 @@ async function deleteCategory(id) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  const sidebar = document.getElementById("sidebar");
+  const sidebarOverlay = document.getElementById("sidebarOverlay");
+  const menuToggleBtn = document.getElementById("menuToggleBtn");
+  const closeSidebarBtn = document.getElementById("closeSidebarBtn");
+
+  function openSidebar() {
+    if (sidebar) sidebar.classList.add("open");
+    if (sidebarOverlay) sidebarOverlay.classList.add("show");
+  }
+
+  function closeSidebar() {
+    if (sidebar) sidebar.classList.remove("open");
+    if (sidebarOverlay) sidebarOverlay.classList.remove("show");
+  }
+
+  if (menuToggleBtn) menuToggleBtn.addEventListener("click", openSidebar);
+  if (closeSidebarBtn) closeSidebarBtn.addEventListener("click", closeSidebar);
+  if (sidebarOverlay) sidebarOverlay.addEventListener("click", closeSidebar);
+
+  try {
+    const rawUser = localStorage.getItem("stockpilot_user");
+    if (rawUser) {
+      const user = JSON.parse(rawUser);
+      const sideName = document.getElementById("sidebarUserName");
+      const sideRole = document.getElementById("sidebarUserRole");
+      if (user) {
+        if (sideName && user.name) sideName.textContent = user.name;
+        if (sideRole && user.role) sideRole.textContent = String(user.role).replace(/_/g, " ");
+      }
+    }
+  } catch (_) {}
+
+  const logoutBtn = document.getElementById("logoutBtn");
+  if (logoutBtn) {
+    logoutBtn.addEventListener("click", () => {
+      localStorage.removeItem("stockpilot_user");
+      window.location.replace("./index.html");
+    });
+  }
+
+  const searchInput = document.getElementById("categorySearchInput");
+  if (searchInput) {
+    searchInput.addEventListener("input", filterCategories);
+  }
+
   const form = document.getElementById("categoryForm");
   if (form) {
     form.addEventListener("submit", async (e) => {

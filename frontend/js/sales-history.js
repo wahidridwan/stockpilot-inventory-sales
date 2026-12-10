@@ -131,12 +131,12 @@
       .map(function (sale) {
         return (
           "<tr>" +
-            "<td><strong>" + escapeHtml(formatInvoiceCode(sale.id)) + "</strong></td>" +
+            '<td><span class="invoice-code">' + escapeHtml(formatInvoiceCode(sale.id)) + "</span></td>" +
             "<td>" + escapeHtml(sale.customer_name || "Walk-in Customer") + "</td>" +
             "<td>" + escapeHtml(sale.created_by_name || "Staff") + "</td>" +
             "<td>" + Number(sale.total_items || 0) + "</td>" +
-            "<td><strong>" + formatMoney(sale.total_amount) + "</strong></td>" +
-            "<td>" + escapeHtml(sale.created_at || "-") + "</td>" +
+            '<td><span class="invoice-amount">' + formatMoney(sale.total_amount) + "</span></td>" +
+            '<td class="cell-muted">' + escapeHtml(sale.created_at || "-") + "</td>" +
             '<td><button type="button" class="btn btn-ghost btn-sm" data-view-sale="' + sale.id + '">View Invoice</button></td>' +
           "</tr>"
         );
@@ -153,10 +153,10 @@
           .map(function (it) {
             return (
               "<tr>" +
-                "<td>" + escapeHtml(it.product_name) + '<div class="catalog-sku">' + escapeHtml(it.sku) + "</div></td>" +
+                '<td><span class="cell-strong">' + escapeHtml(it.product_name) + '</span><div class="invoice-sku">' + escapeHtml(it.sku) + "</div></td>" +
                 "<td>" + Number(it.quantity) + "</td>" +
                 "<td>" + formatMoney(it.unit_price) + "</td>" +
-                "<td><strong>" + formatMoney(it.subtotal) + "</strong></td>" +
+                '<td><span class="invoice-amount">' + formatMoney(it.subtotal) + "</span></td>" +
               "</tr>"
             );
           })
